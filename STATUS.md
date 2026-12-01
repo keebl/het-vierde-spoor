@@ -209,8 +209,8 @@ standing guidance rather than state moved to `CLAUDE.md`.
     `docs/UX.md` Print and `src/betaalmuur/toegang.js`).
   - ask-71f0b4a3: the legal drafts in `docs/legal/` wait until later, together with Stripe.
 - 2026-12-01: Dependabot #62 (`@anthropic-ai/sdk` 1.10 → 1.14) merged green. #61
-  (`actions/upload-artifact` 4 → 7 in `claudedb.yml`) is green but held by the merge guard
-  (workflow file = security area): merges on Guus's yes.
+  (`actions/upload-artifact` 4 → 7 in `claudedb.yml`) merged on Guus's yes (ask-f2cbb65a,
+  "Ja, mergen"); the next nightly backup run is the first on v7.
 - **Waits on Guus** (asks sent to mission control 2026-11-25):
   - Stripe Managed Payments (answered "Later"): unblocks step 3 (checkout, webhook, polling
     after checkout, rebuild script) and step 7 (price D1, `'live'`, test purchase, remove
