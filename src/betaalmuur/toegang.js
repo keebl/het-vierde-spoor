@@ -6,7 +6,9 @@
 // - ingelogd daarbovenop: de puzzel van de dag, één per dag uit niveau 1
 //   tot en met 3, voor iedereen dezelfde;
 // - niveau 5 en 6, en alles voorbij het tegoed: alleen met volledige
-//   toegang, en die opent alles, printen ook.
+//   toegang, en die opent alles, printen ook. Een gratis puzzel print je
+//   ook zonder (D6, Guus 2026-11-26): elke puzzel die opengaat, mag op
+//   papier, dus Printen heeft geen eigen slot.
 // Bibliotheekzaken en zelf gegenereerde puzzels tellen samen. Een puzzel
 // die je al opende of waar voortgang van is, blijft altijd speelbaar: de
 // muur staat voor iets nieuws, nooit voor je eigen werk.

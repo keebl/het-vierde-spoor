@@ -1,6 +1,6 @@
 # Status — Reconstructie
 
-Last updated: 2026-11-25
+Last updated: 2026-12-01
 Live: yes (since 2026-11-13)
 UX approved: 2026-11-18
 
@@ -203,10 +203,14 @@ standing guidance rather than state moved to `CLAUDE.md`.
   private key is only in Bitwarden (`reconstructie.BACKUP_AGE_KEY`, checked against the key
   file with `secrets-run` before the file was deleted).
 - 2026-11-26, Guus's answers (via mission control):
-  - ask-9b2d61f0 (D6): free puzzles may be printed without full access. Building that
-    (print lock only on paid puzzles, its copy in `docs/UX.md`) is a separate small UI step.
+  - ask-9b2d61f0 (D6): free puzzles may be printed without full access. Done 2026-12-01
+    without code: every puzzle a player without full access can open is free or their own
+    earlier work, so "Printen" needs no lock of its own (recorded in the spec's D6 row,
+    `docs/UX.md` Print and `src/betaalmuur/toegang.js`).
   - ask-71f0b4a3: the legal drafts in `docs/legal/` wait until later, together with Stripe.
-- Merge #53, #54, #55 (after #53) and #56 when green (mission control).
+- 2026-12-01: Dependabot #62 (`@anthropic-ai/sdk` 1.10 → 1.14) merged green. #61
+  (`actions/upload-artifact` 4 → 7 in `claudedb.yml`) is green but held by the merge guard
+  (workflow file = security area): merges on Guus's yes.
 - **Waits on Guus** (asks sent to mission control 2026-11-25):
   - Stripe Managed Payments (answered "Later"): unblocks step 3 (checkout, webhook, polling
     after checkout, rebuild script) and step 7 (price D1, `'live'`, test purchase, remove
@@ -220,7 +224,8 @@ standing guidance rather than state moved to `CLAUDE.md`.
 - Merge the phase B PR when it is green (main session), then propose the level-path build
   card (`specs/level-path.md`, approved; Draw Things images need a card first because
   PRODUCT.md says "no image files"). The level path calls `meldWijziging('pad', k)`.
-- Delete the remote branch `pr-assets/accounts` (the auto-mode classifier blocked it).
+- Delete the remote branches `pr-assets/accounts` and `claude/engine-phase-b` (old WIP,
+  superseded by merged #28); the auto-mode classifier blocked it again on 2026-12-01.
 - **Props and "either" clues, approved 2026-11-17** (`specs/props-and-either-clues.md`): people sit on chairs, lie in beds, stand on rugs (several cells)
   and ride horses or bumper cars, drawn under their token; new clue kinds `op`, `enigeOp`,
   `kamerOf` ("in de keuken of in de serre"), `typeOf`, `en`, `ofwelPersoon`, `wieOp`.
