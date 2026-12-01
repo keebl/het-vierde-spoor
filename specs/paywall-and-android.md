@@ -125,7 +125,7 @@ Guus decided D1–D9 on 2026-11-20 on mission-control cards (ask-3e8d51b0, D4 in
 | D3 | Web payment provider | **Stripe Managed Payments** (merchant of record), through Stripe Checkout and signed webhooks. The first choice, Lemon Squeezy, closed to new stores on 2026-11-20 and points to Stripe Managed Payments instead. Chosen over Paddle (ask-5f2b8d14): about €0.50 instead of €0.75 on a €4.99 sale, payouts weekly or faster instead of monthly from €100, and no bespoke pricing for products under $10. The purchase is described as **"volledige toegang tot het spel"**, never as an in-game item, because both providers restrict the sale of game items. |
 | D4 | Where accounts and the entitlement live | **A: stay in `claudeDB`, free**, with a daily ping, an encrypted nightly backup and a script that rebuilds purchases from the stores. Move to an own Pro project once sales exceed about €25 per month for two months. |
 | D5 | Is the Android app aimed at children? | **Yes, it includes children.** Google Play's Families policy applies (see below). |
-| D6 | Does the purchase also unlock printing? | **Yes**, one purchase for everything. |
+| D6 | Does the purchase also unlock printing? | **Yes**, one purchase for everything. **Refined 2026-11-26 (Guus, ask-9b2d61f0):** free puzzles may be printed without full access. There is no separate print lock: every puzzle a player without full access can open is free (the allowance, the puzzle of the day, path stops 1–18) or their own earlier work, and the paywall already stands before every other puzzle. |
 | D7 | Static hosting | **Cloudflare Pages.** |
 | D8 | Entitlement layer | **Our own table plus our own webhook code** per store. RevenueCat is reconsidered when iPhone starts. |
 | D9 | Signed-out players | **Free allowance in `localStorage`**; sign-in is needed to buy. |
@@ -272,7 +272,8 @@ halfway leaves the site as players know it.
    signed-in user and one that receives the signed webhook and writes the entitlement.
    Keys in Bitwarden and the function's secrets.
 4. **Read access in the client**: after sign-in and after checkout, read the own row,
-   cache it for 30 days; printing unlocks with it (D6).
+   cache it for 30 days; printing of every puzzle comes with it (D6; free puzzles print
+   without it).
 5. **Keep `claudeDB` sturdy** (D4 = A): daily ping, encrypted nightly backup of schema
    `reconstructie`, a script that rebuilds `toegang` from Stripe (and later Play).
 6. **Terms, privacy and the withdrawal waiver**: drafts for Guus.

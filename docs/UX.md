@@ -126,6 +126,8 @@ Extended 2026-11-18 for `specs/level-path.md` (the level path); its parts are ma
 
 ### Print
 - Content: page 1 as today; then a page break and "Oplossing" with the numbered steps.
+- Paywall (D6, Guus 2026-11-26): every puzzle that opens also prints, free puzzles
+  included; "Printen" has no lock of its own.
 
 ### Front page (level path)
 - Purpose: one click to carry on.
