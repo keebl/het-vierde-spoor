@@ -35,6 +35,10 @@ day the changelog was introduced; everything before that is in git history only.
   under it, and the panels below the board sit evenly apart.
 
 ### Fixed
+- A room board no longer opens with the victim picked: the box under the names then stood
+  empty, because no clue is about the victim. It now opens on the first suspect.
+- The level cards on the front page keep their titles on one line per row when the chosen
+  card shows "Klik nog eens: beginnen".
 - On a phone the front page shows the introduction first and "Begin het pad" under it;
   the button stood above the heading.
 

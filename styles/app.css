@@ -747,7 +747,7 @@ select:hover { border-color: #c3b393; }
 .opt-name { font-weight: 600; font-size: var(--t-base); }
 
 .levels { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.level-btn { flex: 1 1 100px; text-align: center; justify-items: center; }
+.level-btn { flex: 1 1 100px; text-align: center; justify-items: center; align-content: start; } /* bovenaan: met "Klik nog eens" onder één kaart zakten de titels in de rij ernaast */
 .level-btn b { font-family: var(--display); font-size: var(--t-md); color: var(--accent); }
 
 /* Het plattegrondje op de niveauknop. Zie bordminiatuur.js: geen versiering
