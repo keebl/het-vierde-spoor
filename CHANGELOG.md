@@ -39,6 +39,8 @@ day the changelog was introduced; everything before that is in git history only.
   empty, because no clue is about the victim. It now opens on the first suspect.
 - The level cards on the front page keep their titles on one line per row when the chosen
   card shows "Klik nog eens: beginnen".
+- On a phone the front page shows the introduction first and "Begin het pad" under it;
+  the button stood above the heading.
 
 ### Added
 - A link for testers, `/tester`: in that browser every puzzle stays free once the paywall
