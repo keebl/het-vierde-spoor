@@ -378,6 +378,12 @@ h2 {
    het over gaat, dan kiezen hoe zwaar. */
 @media (max-width: 899px) {
   .hero-met-bord > :first-child { order: 1; }
+  /* Het pad hoort direct onder de inleiding (docs/UX.md: intro, dan de
+     padknop). Zonder eigen order kreeg hij 0 en stond hij boven de kop:
+     een nieuwe bezoeker zag een knop voordat hij wist waar de site over
+     ging (review 2026-12-03, Guus "Ja, verplaatsen"). Order 1, net als de
+     inleiding, houdt de volgorde van de HTML aan. */
+  .hero-met-bord .pad-knop-blok { order: 1; }
   /* Wel in beeld, niet het hele scherm: een voorproefje hoort naast de
      keuze te passen, niet ervoor. */
   .hero-met-bord .hero-bord { order: 2; margin: 0 auto; max-width: 340px; }

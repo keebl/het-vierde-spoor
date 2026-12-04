@@ -34,6 +34,10 @@ day the changelog was introduced; everything before that is in git history only.
   (16 px on a phone) and 48 px between sections. The board no longer touches the switches
   under it, and the panels below the board sit evenly apart.
 
+### Fixed
+- On a phone the front page shows the introduction first and "Begin het pad" under it;
+  the button stood above the heading.
+
 ### Added
 - A link for testers, `/tester`: in that browser every puzzle stays free once the paywall
   is on. `/tester?uit` turns it off again.
