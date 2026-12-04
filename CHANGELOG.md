@@ -34,6 +34,12 @@ day the changelog was introduced; everything before that is in git history only.
   (16 px on a phone) and 48 px between sections. The board no longer touches the switches
   under it, and the panels below the board sit evenly apart.
 
+### Fixed
+- A room board no longer opens with the victim picked: the box under the names then stood
+  empty, because no clue is about the victim. It now opens on the first suspect.
+- The level cards on the front page keep their titles on one line per row when the chosen
+  card shows "Klik nog eens: beginnen".
+
 ### Added
 - A link for testers, `/tester`: in that browser every puzzle stays free once the paywall
   is on. `/tester?uit` turns it off again.

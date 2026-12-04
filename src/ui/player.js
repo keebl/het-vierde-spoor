@@ -52,6 +52,11 @@ const TERUG_MAX = 30;
 // voor het pad; dezelfde puzzel via een gedeelde link speelt gewoon.
 export function renderPlayer(puzzle, mount, { pad = null } = {}) {
   const saved = bewaardeStand(puzzle);
+  // Wie bij het openen vastgepakt is. Dat was altijd de eerste naam, en dat
+  // is vaak het slachtoffer: over hem staat niets, dus het kastje onder de
+  // namen opende leeg en het bord leek kapot (review 2026-12-03). Begin bij
+  // de eerste naam waar wel iets over gezegd wordt.
+  const eerste = puzzle.slachtofferIdx === 0 && puzzle.personen?.length > 1 ? 1 : 0;
   const state = {
     marks: saved.marks ?? (puzzle.kind === 'assign' ? emptyMarks(puzzle) : {}),
     // kamerraster: welke persoon staat op welk vakje, plus de kruisjes die
@@ -69,12 +74,12 @@ export function renderPlayer(puzzle, mount, { pad = null } = {}) {
     // De figuur waar Neerzetten en Schetsen mee werken. Altijd een verdachte;
     // Uitsluiten gooit hem niet meer weg, zodat je na een paar kruisjes
     // terugkomt bij wie je vasthad.
-    gekozen: 0,
+    gekozen: eerste,
     // Wiens aanwijzingen in het kastje onder de namen staan: een verdachte,
     // of 'iedereen'. Meestal dezelfde als gekozen, maar niet altijd: met
     // Iedereen heb je niemand vast om neer te zetten (gekozen is dan -1), en
     // het kastje moet dan toch iets laten zien.
-    leesNaam: 0,
+    leesNaam: eerste,
     plaatsVanCel(cel) {
       for (const [p, c] of Object.entries(this.plaats)) if (c === cel) return Number(p);
       return null;
