@@ -9,9 +9,11 @@
 // Een bord volgt helemaal uit zijn id, dus dit bespaart alleen rekenwerk; de
 // keuring bouwt een steekproef opnieuw en eist hetzelfde (check-voorraad.mjs).
 //
-// Gebruik: node tools/pool.mjs [aantal per niveau, standaard 40]
+// Gebruik: node tools/pool.mjs [aantal per niveau, standaard 40] [niveau]
 // (de spec staat 300 toe; een volle ververs kost op niveau zes ruim een half
-// uur van één laptopkern).
+// uur van één laptopkern). Met een niveau erbij bouwt hij alleen dat niveau
+// en laat hij de rest van src/content/voorraad.js staan: zo bouwen niveau
+// vijf en zes naast elkaar, elk op een eigen kern.
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { CATALOG, catalogSettings } from '../src/content/catalog.js';
@@ -19,9 +21,10 @@ import { bouwKamerGen, genNaarData, puzzleId, wereldVoorSeed, BORDVERSIE } from 
 import { VOORRAAD_NIVEAUS } from '../src/content/voorraad.js';
 
 const aantal = Number(process.argv[2] ?? 40);
+const alleen = process.argv[3] ? Number(process.argv[3]) : null;
 mkdirSync(new URL('../pool/', import.meta.url), { recursive: true });
 const aantallen = {};
-for (const niveau of VOORRAAD_NIVEAUS) {
+for (const niveau of VOORRAAD_NIVEAUS.filter((l) => !alleen || l === alleen)) {
   // Eerst de vaste zaken van de bibliotheek, dan voorraad-seeds tot er
   // `aantal` zijn die hun sjabloon halen (mis 0): offline bouwen en daarna
   // kiezen, zoals een puzzelboek dat ook doet. Een seed die het niet haalt
@@ -44,6 +47,12 @@ for (const niveau of VOORRAAD_NIVEAUS) {
   const lijst = Object.keys(uit);
   writeFileSync(new URL(`../pool/niveau-${niveau}.json`, import.meta.url), `${JSON.stringify({ versie: BORDVERSIE, borden: uit })}\n`);
   console.log(`niveau ${niveau}: ${lijst.length} borden in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+}
+// Opnieuw gelezen vlak voor het schrijven: een ander niveau kan intussen
+// klaar zijn en het bestand al hebben bijgewerkt.
+if (alleen) {
+  const { VOORRAAD } = await import(`../src/content/voorraad.js?na=${Date.now()}`);
+  for (const [l, seeds] of Object.entries(VOORRAAD)) if (Number(l) !== alleen) aantallen[l] = seeds;
 }
 writeFileSync(new URL('../src/content/voorraad.js', import.meta.url), `// Geschreven door tools/pool.mjs: welke voorraad-seeds er per niveau in
 // pool/niveau-N.json liggen (alleen die hun sjabloon halen).

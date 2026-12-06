@@ -34,11 +34,16 @@ import { oplossingInStappen } from '../content/redeneer-text.js';
 // vakjes van een ander bord staan, en bewaarde hints zouden onware zinnen
 // over het nieuwe bord worden - ook over het slachtoffer, waar sinds
 // 2026-11-16 niets over gezegd mag worden. Opgelost blijft opgelost.
-const BORDVERSIE = 2;
+//
+// Versie 3 (fase C, deel 1, 2026-12-06) verschoof alleen niveau drie en
+// hoger: op niveau een en twee (en de padstappen van vijf en zes) is een
+// stand van versie 2 nog gewoon hetzelfde bord.
+const BORDVERSIE = 3;
+const NOG_GELDIG = (puzzle, versie) => versie === 2 && puzzle.niveau <= 2;
 
 function bewaardeStand(puzzle) {
   const saved = loadProgress(puzzle.id) ?? {};
-  if (puzzle.kind !== 'kamer' || saved.bordversie === BORDVERSIE) return saved;
+  if (puzzle.kind !== 'kamer' || saved.bordversie === BORDVERSIE || NOG_GELDIG(puzzle, saved.bordversie)) return saved;
   return { solved: saved.solved, onthuld: saved.onthuld };
 }
 

@@ -419,7 +419,7 @@ Measured on `meet-0..19` (laptop), median chain 2 / 3 / 5 / 6 / 30 / 45 for leve
 (criterion 8 holds); levels 1–4 build 20 of 20 seeds.
 
 ## Phase C, part 1: clues that link people (proposed 2026-12-06)
-Status: proposed, waiting for Guus.
+Status: approved 2026-12-06 (Guus, decision card: "Ja, niveau 3–6 verschuiven").
 
 ### Why the plan changed
 Guus, 2026-12-06: his daughter is not drawn to the game; she finds the clues too often

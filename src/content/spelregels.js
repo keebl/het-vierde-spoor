@@ -17,6 +17,7 @@ export const SPELREGELS = {
       'Een "of" betekent: een van de twee. "Joep stond in de keuken of in de serre" zegt dat hij in een van die twee stond; "Ofwel Joep, ofwel Imke" zegt dat het precies één van hen was.',
       '"Naast" betekent pal erboven, eronder, links of rechts én in dezelfde kamer. Door een muur heen sta je niet naast iets, en schuin telt nooit.',
       'Het noorden ligt boven, zoals het kompas naast het bord aangeeft.',
+      'Zinnen over rijen, kolommen en windrichtingen gaan over de hele plattegrond, ook door muren heen. "Ten noordwesten van Bram" is verder naar het noorden én verder naar het westen. "Precies twee rijen ten noorden of ten zuiden van Bram" telt de rijen van hem tot jou. "Schuin naast elkaar, hoek aan hoek" is één rij en één kolom verschil.',
       'Alle aanwijzingen zijn waar, en er is precies één plaatsing die ze allemaal waarmaakt.',
     ],
   },

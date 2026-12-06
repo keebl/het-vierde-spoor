@@ -754,6 +754,69 @@ Object.assign(SOORTEN, {
   },
 });
 
+// ------------------------------------------- aanwijzingen die mensen koppelen
+//
+// Fase C, deel 1 (specs/engine-extension.md, "clues that link people"). De
+// dochter vond de hints te recht-toe-recht-aan (2026-12-06): bijna elke
+// aanwijzing zette één persoon in zijn eentje op een paar vakjes, en dan is
+// het invullen. Deze soorten zeggen iets over twee mensen samen, zodat je de
+// een pas kunt plaatsen als je de ander hebt.
+//
+// Elke rij en elke kolom heeft precies één persoon, dus "in dezelfde kolom
+// als" kan hier niet; een afstand in rijen of kolommen wel.
+const tweeVakjes = (c, ctx) => {
+  const a = ctx.plaats[c.p];
+  const b = ctx.plaats[c.q];
+  return a == null || b == null ? null : [a, b];
+};
+
+Object.assign(SOORTEN, {
+  // "Bram stond precies twee rijen ten noorden of ten zuiden van Lies."
+  rijenAfstand: {
+    eval(c, ctx) {
+      const ab = tweeVakjes(c, ctx);
+      if (!ab) return null;
+      const n = ctx.rooster.n;
+      return Math.abs(rijVan(n, ab[0]) - rijVan(n, ab[1])) === c.aantal;
+    },
+  },
+  // "Bram stond precies drie kolommen ten westen of ten oosten van Lies."
+  kolommenAfstand: {
+    eval(c, ctx) {
+      const ab = tweeVakjes(c, ctx);
+      if (!ab) return null;
+      const n = ctx.rooster.n;
+      return Math.abs(kolVan(n, ab[0]) - kolVan(n, ab[1])) === c.aantal;
+    },
+  },
+  // "Bram en Lies stonden schuin naast elkaar, hoek aan hoek."
+  schuin: {
+    eval(c, ctx) {
+      const ab = tweeVakjes(c, ctx);
+      if (!ab) return null;
+      const n = ctx.rooster.n;
+      return Math.abs(rijVan(n, ab[0]) - rijVan(n, ab[1])) === 1 && Math.abs(kolVan(n, ab[0]) - kolVan(n, ab[1])) === 1;
+    },
+  },
+  // "Bram stond ten noordwesten van Lies": verder naar het noorden én verder
+  // naar het westen. rel 'noordwest' of 'noordoost'; zuid is dezelfde zin
+  // met de twee namen omgedraaid.
+  richting: {
+    eval(c, ctx) {
+      const ab = tweeVakjes(c, ctx);
+      if (!ab) return null;
+      const n = ctx.rooster.n;
+      if (rijVan(n, ab[0]) >= rijVan(n, ab[1])) return false;
+      return c.rel === 'noordwest' ? kolVan(n, ab[0]) < kolVan(n, ab[1]) : kolVan(n, ab[0]) > kolVan(n, ab[1]);
+    },
+  },
+});
+
+// Soorten over twee mensen die de oude propagatie niet kent: die strepen met
+// eval, paar voor paar (zie propageerAanwijzing). Twee mensen staan nooit
+// op dezelfde rij of kolom; dat telt hier mee.
+export const OVER_TWEE = new Set(['rijenAfstand', 'kolommenAfstand', 'schuin', 'richting']);
+
 export function cellenVanType(rooster, t) {
   const uit = [];
   for (let i = 0; i < rooster.meubelOp.length; i++) if (typeOp(rooster, i) === t) uit.push(i);
@@ -984,7 +1047,25 @@ function propageerAanwijzing(rooster, dom, c) {
       break;
     }
     default:
-      if (OVER_EEN.has(c.soort)) {
+      if (OVER_TWEE.has(c.soort)) {
+        const plaats = new Array(n).fill(null);
+        const ctx = { rooster, plaats };
+        const past = (a, x, b, y) => {
+          if (rijVan(n, x) === rijVan(n, y) || kolVan(n, x) === kolVan(n, y)) return false;
+          plaats[a] = x;
+          plaats[b] = y;
+          const uit = evalAanwijzing(c, ctx) === true;
+          plaats[a] = null;
+          plaats[b] = null;
+          return uit;
+        };
+        const steun = (a, b) => (x) => {
+          for (const y of dom[b]) if (past(a, x, b, y)) return true;
+          return false;
+        };
+        veranderd = filter(dom[c.p], steun(c.p, c.q)) || veranderd;
+        veranderd = filter(dom[c.q], steun(c.q, c.p)) || veranderd;
+      } else if (OVER_EEN.has(c.soort)) {
         const plaats = new Array(n).fill(null);
         const ctx = { rooster, plaats };
         veranderd = filter(dom[c.p], (cel) => {

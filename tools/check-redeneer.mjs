@@ -37,7 +37,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { redeneer, pasToe, TECHNIEKEN } from '../src/engine/redeneer.js';
-import { telPlaatsingen } from '../src/engine/rooms.js';
+import { telPlaatsingen, domeinenVan, evalAanwijzing } from '../src/engine/rooms.js';
+import { makeRng } from '../src/engine/rng.js';
 import { CATALOG, catalogSettings } from '../src/content/catalog.js';
 import { buildPuzzle, wereldVoorSeed } from '../src/puzzle.js';
 import { oplossingInStappen } from '../src/content/redeneer-text.js';
@@ -139,6 +140,66 @@ for (const [naam, techniek, r, aanwijzingen, dom, geplaatst, verwacht] of STANDE
   // Met alleen tier 1 komt hij niet verder dan de eerste letterlijke lezing.
   const t1 = redeneer(r, aanwijzingen, { maxTier: 1 });
   if (t1.opgelost || t1.vast?.tier !== 1) fout('kleine puzzel', `tier 1 alleen: ${JSON.stringify(t1.vast)}`);
+}
+
+// De koppelsoorten van fase C, deel 1 (criterium C-b): hun doorstrepen
+// (propageerAanwijzing via domeinenVan) mag nooit een vakje weghalen waar
+// die persoon in een echte oplossing kan staan. Op vier bij vier zijn er
+// maar 24 plaatsingen: die lopen we allemaal af. Per soort 200 willekeurige
+// standen: een ware koppeling uit een willekeurige oplossing, plus een paar
+// ware kameraanwijzingen, zodat het doorstrepen ook op een half gevuld bord
+// gekeurd wordt.
+{
+  const rng = makeRng('koppelsoorten');
+  const perms = [];
+  const permuteer = (rest, voor) => {
+    if (!rest.length) { perms.push(voor); return; }
+    rest.forEach((x, i) => permuteer([...rest.slice(0, i), ...rest.slice(i + 1)], [...voor, x]));
+  };
+  permuteer([0, 1, 2, 3], []);
+  const plaatsing = (perm) => perm.map((k, r) => r * 4 + k);
+  const MAKERS = {
+    rijenAfstand: (pl, p, q) => ({ soort: 'rijenAfstand', p, q, aantal: Math.abs(Math.floor(pl[p] / 4) - Math.floor(pl[q] / 4)) }),
+    kolommenAfstand: (pl, p, q) => ({ soort: 'kolommenAfstand', p, q, aantal: Math.abs((pl[p] % 4) - (pl[q] % 4)) }),
+    schuin: (pl, p, q) => (Math.abs(Math.floor(pl[p] / 4) - Math.floor(pl[q] / 4)) === 1 && Math.abs((pl[p] % 4) - (pl[q] % 4)) === 1 ? { soort: 'schuin', p, q } : null),
+    richting: (pl, p, q) => {
+      const [a, b] = Math.floor(pl[p] / 4) < Math.floor(pl[q] / 4) ? [p, q] : [q, p];
+      return { soort: 'richting', p: a, q: b, rel: (pl[a] % 4) < (pl[b] % 4) ? 'noordwest' : 'noordoost' };
+    },
+  };
+  for (const [soort, maak] of Object.entries(MAKERS)) {
+    let gedaan = 0;
+    for (let t = 0; t < 2000 && gedaan < 200; t++) {
+      const kamerVan = reeks(0, 15).map(() => Math.floor(rng() * 3));
+      const r = rooster(kamerVan);
+      const pl = plaatsing(perms[Math.floor(rng() * perms.length)]);
+      const p = Math.floor(rng() * 4);
+      const q = (p + 1 + Math.floor(rng() * 3)) % 4;
+      const c = maak(pl, p, q);
+      if (!c) continue;
+      gedaan++;
+      const extra = [0, 1, 2, 3].filter(() => rng() < 0.4).map((x) => ({ soort: 'kamer', p: x, kamerIdx: kamerVan[pl[x]], ja: true }));
+      const lijst = [c, ...extra];
+      const ctx = { rooster: r, plaats: [] };
+      const kan = [0, 1, 2, 3].map(() => new Set());
+      for (const perm of perms) {
+        ctx.plaats = plaatsing(perm);
+        if (lijst.every((x) => evalAanwijzing(x, ctx) === true)) ctx.plaats.forEach((cel, x) => kan[x].add(cel));
+      }
+      const { dom } = domeinenVan(r, lijst);
+      for (let x = 0; x < 4; x++) {
+        for (const cel of kan[x]) if (!dom[x].has(cel)) { fout(`koppelsoort ${soort}`, `streept vakje ${cel} van persoon ${x} weg (${JSON.stringify(lijst)})`); break; }
+      }
+      // En de menselijke solver: geen verkeerde streep op dezelfde stand.
+      const spoor = redeneer(r, lijst);
+      for (const st of spoor.stappen) for (const g of st.geschrapt) for (const cel of g.cellen) {
+        if (kan[g.p].has(cel)) {
+          fout(`koppelsoort ${soort}`, `solver streept ${cel} van persoon ${g.p} met ${st.techniek}`);
+        }
+      }
+    }
+    if (gedaan < 200) fout(`koppelsoort ${soort}`, `maar ${gedaan} standen gemaakt`);
+  }
 }
 
 // ------------------------------------------------------- het spoor keuren

@@ -162,6 +162,15 @@ export function zinVoor(c, w) {
       return hoofdletter(`${P} stond ten noorden van ${Q}.`);
     case 'west':
       return hoofdletter(`${P} stond ten westen van ${Q}.`);
+    // Fase C, deel 1: aanwijzingen die twee mensen koppelen.
+    case 'rijenAfstand':
+      return hoofdletter(`${P} stond precies ${telwoord(c.aantal)} ${c.aantal === 1 ? 'rij' : 'rijen'} ten noorden of ten zuiden van ${Q}.`);
+    case 'kolommenAfstand':
+      return hoofdletter(`${P} stond precies ${telwoord(c.aantal)} ${c.aantal === 1 ? 'kolom' : 'kolommen'} ten westen of ten oosten van ${Q}.`);
+    case 'schuin':
+      return hoofdletter(`${P} en ${Q} stonden schuin naast elkaar, hoek aan hoek.`);
+    case 'richting':
+      return hoofdletter(`${P} stond ten ${c.rel === 'noordwest' ? 'noordwesten' : 'noordoosten'} van ${Q}.`);
     case 'buren':
       return hoofdletter(c.ja
         ? `${P} en ${Q} stonden pal naast elkaar.`
