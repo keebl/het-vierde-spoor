@@ -22,7 +22,8 @@ day the changelog was introduced; everything before that is in git history only.
   else: new clues link two people ("precies twee rijen ten noorden of ten zuiden van",
   "ten noordwesten van", "schuin naast elkaar"), so you have to find one person before
   you can place the other. Every board of level 3 to 6, and the path steps from 7×7 on,
-  changed once; levels 1 and 2 stay the same. The rules explain the new phrasing.
+  changed once; levels 1 and 2 stay the same. The rules explain the new phrasing. The
+  path gets harder towards the end: from 9×9 on its steps take more reasoning than before.
 - On the puzzle page the rules appear once, under the board: clues first, then what is
   on the board, how to operate it and the rules. On a phone and a tablet they all start
   folded, so the board and the buttons stay on screen.

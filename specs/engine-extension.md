@@ -522,12 +522,12 @@ rule as in step 8: if fewer than 19 of 20 seeds succeed, stop and ask Guus.
 
   | level | before (main `17c1408`) | after | link sentences before → after |
   |---|---|---|---|
-  | 3 | 0–4 of 6 (median 2.5) | 3–5 of 6 (median 5) | 21 % → 48 % |
-  | 4 | 0–4 of 8 (median 1) | 5–7 of 8 (median 5) | 11 % → 50 % |
-  | 5 | 1–5 of 11 (median 3) | 9–11 of 11 (median 9) | 16 % → … |
+  | 3 | 0–4 of 6 (median 2.5) | 4–5 of 6 (median 5) | 21 % → 48 % |
+  | 4 | 0–4 of 8 (median 1) | 5–7 of 8 (median 6) | 11 % → 53 % |
+  | 5 | 1–5 of 11 (median 3) | 7–11 of 11 (median 9.5) | 16 % → 56 % |
   | 6 | 12–15 of 15 (3 seeds) | 14–15 of 15 | |
 
-  Slowest level-5 build in that sample 46 s (budget 120 s). Levels 1–2 unchanged.
+  Slowest level-5 build in that sample 46 s alone, 70 s with the full keuring running beside it (budget 120 s). The path got heavier from 9×9 up (last stop 99 → 161 on the weight scale): link clues need more steps, and the stops are still picked by the same rule. Levels 1–2 unchanged.
 - **Saved progress.** `BORDVERSIE` `b3`; the player keeps a level 1–2 board saved under
   version 2.
 

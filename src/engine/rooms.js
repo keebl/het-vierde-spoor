@@ -954,6 +954,62 @@ function filter(set, test) {
   return veranderd;
 }
 
+// De steun voor de koppelsoorten over twee mensen (OVER_TWEE): heeft vakje x
+// nog een vakje in het domein van de ander dat in een andere rij en kolom
+// ligt en de aanwijzing waar maakt? Eerst stond hier een dubbele lus met
+// evalAanwijzing per paar vakjes: op zestien bij zestien tot 65.000 aanroepen
+// per aanwijzing per ronde, twee derde van de bouwtijd van niveau zes (40 s
+// voor keur-3, fase C). De relatie hangt alleen af van rij en kolom, dus
+// telt dit de vakjes van de ander per rij, per kolom en als rechthoek
+// (prefixsom), en kijkt elk vakje alleen daarin. check-redeneer.mjs toetst
+// het tegen alle plaatsingen.
+function steunOverTwee(c, n, domAnder, ikBenP) {
+  const bezet = new Uint8Array(n * n);
+  const perRij = new Int32Array(n);
+  const perKol = new Int32Array(n);
+  for (const y of domAnder) {
+    bezet[y] = 1;
+    perRij[rijVan(n, y)]++;
+    perKol[kolVan(n, y)]++;
+  }
+  const rij = (r, k) => r >= 0 && r < n && perRij[r] - bezet[r * n + k] > 0;
+  const kol = (k, r) => k >= 0 && k < n && perKol[k] - bezet[r * n + k] > 0;
+  const op = (r, k) => r >= 0 && r < n && k >= 0 && k < n && bezet[r * n + k] === 1;
+  switch (c.soort) {
+    case 'rijenAfstand':
+      return (x) => rij(rijVan(n, x) - c.aantal, kolVan(n, x)) || rij(rijVan(n, x) + c.aantal, kolVan(n, x));
+    case 'kolommenAfstand':
+      return (x) => kol(kolVan(n, x) - c.aantal, rijVan(n, x)) || kol(kolVan(n, x) + c.aantal, rijVan(n, x));
+    case 'schuin':
+      return (x) => {
+        const r = rijVan(n, x);
+        const k = kolVan(n, x);
+        return op(r - 1, k - 1) || op(r - 1, k + 1) || op(r + 1, k - 1) || op(r + 1, k + 1);
+      };
+    case 'richting': {
+      // som[r * (n + 1) + k]: bezette vakjes in rij < r en kolom < k.
+      const m = n + 1;
+      const som = new Int32Array(m * m);
+      for (let r = 0; r < n; r++) {
+        for (let k = 0; k < n; k++) som[(r + 1) * m + k + 1] = bezet[r * n + k] + som[r * m + k + 1] + som[(r + 1) * m + k] - som[r * m + k];
+      }
+      const blok = (r0, r1, k0, k1) => (r0 >= r1 || k0 >= k1 ? 0 : som[r1 * m + k1] - som[r0 * m + k1] - som[r1 * m + k0] + som[r0 * m + k0]);
+      // p staat ten noorden van q; bij noordwest ook ten westen, bij noordoost ten oosten.
+      const pWest = c.rel === 'noordwest';
+      return (x) => {
+        const r = rijVan(n, x);
+        const k = kolVan(n, x);
+        const [r0, r1] = ikBenP ? [r + 1, n] : [0, r];
+        const naarOost = ikBenP === pWest;
+        const [k0, k1] = naarOost ? [k + 1, n] : [0, k];
+        return blok(r0, r1, k0, k1) > 0;
+      };
+    }
+    default:
+      throw new Error(`geen steun voor ${c.soort}`);
+  }
+}
+
 function propageerAanwijzing(rooster, dom, c) {
   const { n, kamerVan, meubelOp } = rooster;
   let veranderd = false;
@@ -1048,23 +1104,8 @@ function propageerAanwijzing(rooster, dom, c) {
     }
     default:
       if (OVER_TWEE.has(c.soort)) {
-        const plaats = new Array(n).fill(null);
-        const ctx = { rooster, plaats };
-        const past = (a, x, b, y) => {
-          if (rijVan(n, x) === rijVan(n, y) || kolVan(n, x) === kolVan(n, y)) return false;
-          plaats[a] = x;
-          plaats[b] = y;
-          const uit = evalAanwijzing(c, ctx) === true;
-          plaats[a] = null;
-          plaats[b] = null;
-          return uit;
-        };
-        const steun = (a, b) => (x) => {
-          for (const y of dom[b]) if (past(a, x, b, y)) return true;
-          return false;
-        };
-        veranderd = filter(dom[c.p], steun(c.p, c.q)) || veranderd;
-        veranderd = filter(dom[c.q], steun(c.q, c.p)) || veranderd;
+        veranderd = filter(dom[c.p], steunOverTwee(c, n, dom[c.q], true)) || veranderd;
+        veranderd = filter(dom[c.q], steunOverTwee(c, n, dom[c.p], false)) || veranderd;
       } else if (OVER_EEN.has(c.soort)) {
         const plaats = new Array(n).fill(null);
         const ctx = { rooster, plaats };
