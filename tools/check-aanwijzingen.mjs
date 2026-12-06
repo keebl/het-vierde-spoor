@@ -60,7 +60,8 @@ for (const entry of CATALOG) {
   perPersoon.forEach((lijst, i) => {
     for (const c of lijst) {
       gezien.add(c.n);
-      if (c.ruw?.p !== i && c.ruw?.q !== i) fout(entry.titel, `"${c.text}" staat bij ${p.personen[i]}, die er niet in voorkomt`);
+      // Ook de ander in "wie op de kruk zat, stond ten westen van Hugo" (ref).
+      if (c.ruw?.p !== i && c.ruw?.q !== i && c.ruw?.ref !== i) fout(entry.titel, `"${c.text}" staat bij ${p.personen[i]}, die er niet in voorkomt`);
     }
   });
   for (const lijst of [...perPersoon, algemeen]) {
