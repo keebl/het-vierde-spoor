@@ -1,6 +1,6 @@
 # Status — Reconstructie
 
-Last updated: 2026-12-01
+Last updated: 2026-12-06
 Live: yes (since 2026-11-13)
 UX approved: 2026-11-18
 
@@ -9,6 +9,14 @@ project standard was adopted; the original is in git history. The parts of it th
 standing guidance rather than state moved to `CLAUDE.md`.
 
 ## Now
+- 2026-12-06: **engine phase C, part 1 built: clues that link people** (`specs/engine-extension.md`,
+  "Phase C, part 1"; Guus approved shifting levels 3–6). On levels 3–5 half the suspects get
+  a link to another person instead of an own clue; four new link kinds (`rijenAfstand`,
+  `kolommenAfstand`, `schuin`, `richting`); keuring rule 13 in `check-spreiding.mjs` demands
+  enough suspects lose cells through a link in the human solver's trace. Level 6 gets the
+  new kinds too. Levels 1–2 and path stops 5×5/6×6 are unchanged; `BORDVERSIE` is `b3`.
+  Pool and path rebuilt. Draft PR #69, not merged, not live. Next: the daughter plays a
+  fresh level 3 and level 5 board; then step 16 (12×14, level 7) and steps 13–15.
 - 2026-11-25, late: **hand-off (context limit)** of build session "build-paywall". Open PRs, all
   Sonar-green: #53 step 2 (head 9c07b8b, full CI running at hand-off), #54 step 4, #55
   step 5 (has #53 merged in; merge after #53), #56 step 6, #57 this STATUS. Guus said "Ja,

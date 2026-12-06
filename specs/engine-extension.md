@@ -496,3 +496,38 @@ C-e. The daughter plays a fresh level 3 and level 5 board; her verdict goes into
 
 Risk: link-heavy boards are harder to make unique; build time on level 5 may rise. Stop
 rule as in step 8: if fewer than 19 of 20 seeds succeed, stop and ask Guus.
+
+### Part 1 as built (2026-12-06)
+- **Measure.** `geraaktDoorKoppeling` in `redeneer.js`: a suspect counts when a step of
+  the human solver that used a clue about two people (`isKoppel`: two persons, or a
+  `ref`) struck cells of that suspect before they were placed. The first idea (who is no
+  longer placed without the link clues) said too little: one link needed for uniqueness
+  left half the board open even where everyone was nearly pinned by an own clue.
+- **Builder.** `bouwPerPersoon` with `bouw.koppel = { deel, min, extra }`: half of the
+  suspects (`deel` 0.5) get a link chosen on gain after the own clues of the rest;
+  suspects on a piece keep their own clue (the level demands one about a piece); the
+  rarest demand goes first; at most `perSoortMax` of a kind, also among the extra
+  clues; `extra` 1 allows one more shared clue. Level 3 gets 200 attempts (station,
+  `keur-9`, needed them). Links are never pruned; keuring rule 8 exempts them like own
+  clues.
+- **Link kinds.** `rijenAfstand` and `kolommenAfstand` (distance 0–3), `schuin`,
+  `richting` (`noordwest` / `noordoost`), with pair propagation in `rooms.js`
+  (`OVER_TWEE`, which also knows two people never share a row or column). Soundness:
+  200 random 4×4 positions per kind in `check-redeneer.mjs` against all 24 placements.
+  `zelfdeType` and `alleenMet` were dropped: the first needs a word for "kind of piece"
+  the content does not have, the second reads like the case question.
+- **Bands.** `koppel.min` 3 / 4 / 6 on levels 3 / 4 / 5; level 6 (old builder) gets the
+  new kinds by weight and `koppel.min` 8 in the keuring only.
+- **Measured** on the manor world, `keur-0..5`, suspects losing cells through a link:
+
+  | level | before (main `17c1408`) | after | link sentences before → after |
+  |---|---|---|---|
+  | 3 | 0–4 of 6 (median 2.5) | 3–5 of 6 (median 5) | 21 % → 48 % |
+  | 4 | 0–4 of 8 (median 1) | 5–7 of 8 (median 5) | 11 % → 50 % |
+  | 5 | 1–5 of 11 (median 3) | 9–11 of 11 (median 9) | 16 % → … |
+  | 6 | 12–15 of 15 (3 seeds) | 14–15 of 15 | |
+
+  Slowest level-5 build in that sample 46 s (budget 120 s). Levels 1–2 unchanged.
+- **Saved progress.** `BORDVERSIE` `b3`; the player keeps a level 1–2 board saved under
+  version 2.
+
