@@ -37,8 +37,8 @@ const el = (naam, attrs = {}) => {
 };
 
 const CEL = 76;
-// De lijst om het bord. Zie src/ui/bordrand.js: per wereld een hele nacht,
-// met verte, gebladerte en licht erin.
+// De lijst om het bord. Zie src/ui/bordrand.js: per wereld een geschilderde
+// lijst in de stijl van de meubels (de oude nachtranden staan er nog).
 //
 // Hij was vierentwintig breed, en dat was de reden dat er niets op kon
 // staan: een derde van een vakje is ruimte voor een streep, niet voor een

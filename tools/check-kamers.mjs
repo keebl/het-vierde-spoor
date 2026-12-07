@@ -702,7 +702,7 @@ console.log(`plekken            ${plekken.size}, allemaal met een soort`);
 console.log(`soorten ruimte     ${soorten.size}, elk met vloer en meubilair`);
 console.log(`meubelstukken      ${paren.length} namen, ${Object.keys(GESCHILDERD).length} eigen tekeningen`);
 console.log(`eigen meubelnamen  ${wereldenMetLaag} werelden dopen het meubilair om`);
-console.log(`bordranden         ${Object.keys(RANDSTIJLEN).length}, één per wereld, elk een eigen nacht`);
+console.log(`bordranden         ${Object.keys(RANDSTIJLEN).length}, één per wereld, elk een eigen geschilderde lijst`);
 console.log('gelijkende namen   geen twee die in dezelfde puzzel op hetzelfde woord eindigen');
 console.log(`eigen vloeren      ${Object.keys(VLOER_VAN_PLEK).length} plekken waar de soort de grond niet goed raadt`);
 console.log(`kleden             ${Object.keys(KLEED_VAN_MAAT).length} maten, elk een eigen dessin`);

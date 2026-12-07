@@ -18,9 +18,12 @@ day the changelog was introduced; everything before that is in git history only.
   is on, a sign on the path marks where full access begins.
 
 ### Changed
-- Ten furniture pieces on room boards (stove, fridge, hearth, armchair, grandfather clock,
-  bookcase, chest of drawers, bed, wardrobe, steamer trunk) are drawn in painted colours
-  instead of brown wood. Same objects in the same places.
+- All furniture, rugs and props on room boards are drawn in painted colours instead of
+  brown wood. Same objects in the same places.
+- The frame around a room board is a painted frame in the same style, one per world
+  (daisies in the manor, a garland in Christmas, pumpkins at Halloween, rubber rings at
+  the pool), instead of a dark night scene. The row and column letters sit on a light
+  strip and are easier to read.
 - Six pieces in the zoo and Regenstad have a name that matches their drawing: the
   drinking fountain, the steriliser, the feed container, the water barrel, the street
   lamp and the stack of firewood.

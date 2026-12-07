@@ -299,13 +299,14 @@ standing guidance rather than state moved to `CLAUDE.md`.
    verdict; the closing lines are a draft and can be tuned after she has seen them.
 4. **Keyboard and screen reader.** Board cells are `rect` elements without focus, so the
    game cannot be played without a mouse.
-5. **Lively base furniture: show her the trial.** Guus chose (2026-12-06) livelier
-   drawings of the same objects, not modern objects in historical worlds
-   (`specs/lively-furniture.md`). Ten pieces are redrawn with painted surfaces and one
-   bright detail each; the old ten stay in `src/ui/meubelkunst-1930.js`. Next: she opens
-   `vergelijk.html`, picks A (old) or B (new) and says why; only then the other ~76.
-   Still lying after the trial: in `dierentuin` "de stapel balen stro" is a log pile,
-   "de grill"/"de ijsvitrine" are the stove and fridge.
+5. **Lively look: furniture, rugs, props and frames (PR #70, not live).** Guus chose
+   (2026-12-06) livelier drawings of the same objects (`specs/lively-furniture.md`), liked
+   the trial and asked for everything in that style (2026-12-07). All base furniture, the
+   rugs and props, and the 17 board frames are redrawn; the frames are painted frames
+   (`LIJSTEN` in `src/ui/bordrand.js`), the old night frames stay as `NACHTRANDEN`. The
+   old ten furniture drawings stay in `src/ui/meubelkunst-1930.js` for `vergelijk.html`.
+   Goes live only on Guus's word. Still lying: in `dierentuin` "de stapel balen stro" is
+   a log pile, "de grill"/"de ijsvitrine" are the stove and fridge.
 6. **Error monitoring with Sentry** (owner's choice, 2026-11-14). Owner, in the Sentry
    console: create a project on the free Developer plan, platform "Browser JavaScript",
    name `reconstructie`, and set Settings → Security & Privacy → "Data Scrubber" and

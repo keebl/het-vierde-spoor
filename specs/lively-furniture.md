@@ -137,5 +137,11 @@ aan en dan pas live zetten". So the trial is accepted, and:
    is an open decision; the "no image files" rule stands until Guus decides otherwise.
    Starts with a trial of two worlds (landhuis, kerst).
 
+   Done 2026-12-07: Guus chose to use Draw Things only for examples (redrawn in code, no
+   image files). The trial (landhuis, kerst) was approved without them ("ja hartstikke
+   leuk zo"), and the other 15 follow the same recipe (`lijstVan` in `bordrand.js`):
+   mitred painted strips with an ink line, a repeating motif, a medallion on each side,
+   a block in each corner, and a light strip under the row and column letters.
+
 Everything stays on PR #70; nothing goes live until all three are done and `npm run
 check:all` is green. The modern worlds' own drawings stay as they are.
