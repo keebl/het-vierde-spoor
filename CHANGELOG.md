@@ -18,6 +18,12 @@ day the changelog was introduced; everything before that is in git history only.
   is on, a sign on the path marks where full access begins.
 
 ### Changed
+- Ten furniture pieces on room boards (stove, fridge, hearth, armchair, grandfather clock,
+  bookcase, chest of drawers, bed, wardrobe, steamer trunk) are drawn in painted colours
+  instead of brown wood. Same objects in the same places.
+- Six pieces in the zoo and Regenstad have a name that matches their drawing: the
+  drinking fountain, the steriliser, the feed container, the water barrel, the street
+  lamp and the stack of firewood.
 - On the puzzle page the rules appear once, under the board: clues first, then what is
   on the board, how to operate it and the rules. On a phone and a tablet they all start
   folded, so the board and the buttons stay on screen.
