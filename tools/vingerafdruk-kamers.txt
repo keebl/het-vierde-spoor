@@ -19,7 +19,7 @@ dader.halloween.kamer.2.kamer-14 e5e7207a7535988e
 dader.noir.kamer.3.kamer-15 decb90ca2167fa80
 dader.landhuis.kamer.3.kamer-16 63ebef930b740087
 dader.woud.kamer.4.kamer-17 1ea0dc8aa579b51b
-dader.noir.kamer.4.kamer-18 e1fe305bd882bd55
+dader.noir.kamer.4.kamer-18 70daad7719e8a309
 dader.woud.kamer.5.kamer-19 2b8a58a5644035f6
 dader.catacomben.kamer.5.kamer-20 863dc2b4b42de02d
 dader.landhuis.kamer.6.kamer-21 1413316198ec1803
@@ -58,7 +58,7 @@ dader.landhuis.kamer.2.keur-8 025d2cdeb30e1ea6
 dader.station.kamer.2.keur-9 f40c35797a5dd966
 dader.kantoor.kamer.3.keur-0 a2be22dbdbf248e8
 dader.zwembad.kamer.3.keur-1 d99472867e04f970
-dader.dierentuin.kamer.3.keur-2 b04b63fafb7e49db
+dader.dierentuin.kamer.3.keur-2 fb77310c89c108c3
 dader.ruimteschip.kamer.3.keur-3 107ce5e17de5852b
 dader.stad.kamer.3.keur-4 73ba0c041fae7293
 dader.escaperoom.kamer.3.keur-5 3afd2bf6809b6ab9
