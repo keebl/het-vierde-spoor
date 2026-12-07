@@ -776,7 +776,11 @@ export const WERELDSTOF = {
   },
   halloween: {
     hout: 'houtdonker', stof: 'stofgroen', goud: 'koper',
-    ...LAK_WORDT_DONKER, stofmosterd: 'stofgroen', stofroze: 'stofgroen', leer: 'houtrood',
+    // Halloween is oranje, paars en groen, niet bruin: lak wordt pompoen,
+    // heksenpaars en slijmgroen. Berk blijft donker hout.
+    berk: 'houtdonker', lakmint: 'stofgroen', lakblauw: 'neon', lakgeel: 'vuur',
+    lakroze: 'neon', lakrood: 'vuur', lakpastel: 'stofgroen',
+    stofmosterd: 'stofgroen', stofroze: 'neon', leer: 'houtrood',
   },
   academie: {
     houtrood: 'houtdonker', stof: 'stofblauw', metaal: 'koper',

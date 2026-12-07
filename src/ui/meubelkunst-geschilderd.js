@@ -3129,60 +3129,62 @@ export const GESCHILDERD = {
 
   // Een ronde kruk op drie poten, met een ring tussen de poten.
   kruk: [
-    v('hout', poot(13, 24, 4, 17, { schuin: -2.4 })),
-    v('hout', poot(31, 24, 4, 17, { schuin: 2.4 })),
-    v('houtdonker', poot(22, 25, 4, 15)),
-    v('houtdonker', plaat(14, 32, 20, 2, { zak: 0.3 })),
-    vloer('hout', ovaal(24, 22, 13, 4.4)),
-    v('stofgroen', ovaal(24, 20.6, 11, 3.2), { glans: 0.6 }),
+    v('lakgeel', poot(13, 24, 4, 17, { schuin: -2.4 })),
+    v('lakgeel', poot(31, 24, 4, 17, { schuin: 2.4 })),
+    v('berk', poot(22, 25, 4, 15)),
+    v('berk', plaat(14, 32, 20, 2, { zak: 0.3 })),
+    vloer('lakgeel', ovaal(24, 22, 13, 4.4)),
+    v('stofroze', ovaal(24, 20.6, 11, 3.2), { glans: 0.6 }),
   ],
 
   // Drie kleden, elk met een eigen dessin. Op het bord ligt een kleed over
   // zijn hele rechthoek (board-rooms.js); dit is het stuk zoals het in de
   // legenda staat.
   kleedperzisch: [
-    vloer('houtrood', romp(5, 9, 38, 30, { taps: 0.01, bol: 0.3 })),
+    // Een kleed is van stof: geen houtnerf meer, wel rood, blauw en roze.
+    vloer('stof', romp(5, 9, 38, 30, { taps: 0.01, bol: 0.3 })),
     v('goud', romp(8, 12, 32, 24, { taps: 0.01, bol: 0.2 })),
-    v('houtrood', romp(10.4, 14.4, 27.2, 19.2, { taps: 0.01, bol: 0.2 })),
-    v('stofblauw', 'M24 16 L33 24 L24 32 L15 24 Z'),
+    v('stofblauw', romp(10.4, 14.4, 27.2, 19.2, { taps: 0.01, bol: 0.2 })),
+    v('stofroze', 'M24 16 L33 24 L24 32 L15 24 Z'),
     v('goud', 'M24 19.4 L29.4 24 L24 28.6 L18.6 24 Z'),
     streep('goud', 0.9, 'M5 10 L3 8 M5 38 L3 40 M43 10 L45 8 M43 38 L45 40'),
   ],
   kleedstreep: [
-    vloer('stofgroen', romp(5, 9, 38, 30, { taps: 0.01, bol: 0.3 })),
-    v('papier', plaat(5.4, 14, 37.2, 3.4, { zak: 0.2 })),
+    vloer('stofroze', romp(5, 9, 38, 30, { taps: 0.01, bol: 0.3 })),
+    v('stofmosterd', plaat(5.4, 14, 37.2, 3.4, { zak: 0.2 })),
     v('stofblauw', plaat(5.4, 20, 37.2, 2.4, { zak: 0.2 })),
-    v('papier', plaat(5.4, 25, 37.2, 3.4, { zak: 0.2 })),
+    v('stofmosterd', plaat(5.4, 25, 37.2, 3.4, { zak: 0.2 })),
     v('stofblauw', plaat(5.4, 31, 37.2, 2.4, { zak: 0.2 })),
     streep('papier', 0.9, 'M7 39 L7 42 M13 39 L13 42 M19 39 L19 42 M25 39 L25 42 M31 39 L31 42 M37 39 L37 42'),
   ],
   kleedruit: [
     vloer('stofblauw', romp(5, 9, 38, 30, { taps: 0.01, bol: 0.3 })),
-    v('papier', 'M5.4 9.4 L14 9.4 L5.4 19 Z'),
-    v('papier', 'M18 9.4 L30 9.4 L24 16 Z'),
-    v('papier', 'M34 9.4 L42.6 9.4 L42.6 19 Z'),
-    v('papier', 'M24 18 L32 24 L24 30 L16 24 Z'),
-    v('papier', 'M5.4 29 L14 38.6 L5.4 38.6 Z'),
-    v('papier', 'M24 32 L30 38.6 L18 38.6 Z'),
-    v('papier', 'M42.6 29 L42.6 38.6 L34 38.6 Z'),
+    v('stofmosterd', 'M5.4 9.4 L14 9.4 L5.4 19 Z'),
+    v('stofmosterd', 'M18 9.4 L30 9.4 L24 16 Z'),
+    v('stofmosterd', 'M34 9.4 L42.6 9.4 L42.6 19 Z'),
+    v('stofmosterd', 'M24 18 L32 24 L24 30 L16 24 Z'),
+    v('stofmosterd', 'M5.4 29 L14 38.6 L5.4 38.6 Z'),
+    v('stofmosterd', 'M24 32 L30 38.6 L18 38.6 Z'),
+    v('stofmosterd', 'M42.6 29 L42.6 38.6 L34 38.6 Z'),
   ],
 
   // Een lappenkleed: banen in alle kleuren die er nog lagen, franjes aan de
   // korte kanten.
   kleedlappen: [
     vloer('papier', romp(9, 12, 30, 26, { taps: 0.01, bol: 0.3 })),
-    v('houtrood', plaat(9.4, 15, 29.2, 3.4, { zak: 0.2 })),
+    v('stofroze', plaat(9.4, 15, 29.2, 3.4, { zak: 0.2 })),
     v('stofblauw', plaat(9.4, 20.4, 29.2, 3.4, { zak: 0.2 })),
-    v('goud', plaat(9.4, 25.8, 29.2, 3.4, { zak: 0.2 })),
+    v('stofmosterd', plaat(9.4, 25.8, 29.2, 3.4, { zak: 0.2 })),
     v('stofgroen', plaat(9.4, 31.2, 29.2, 3.4, { zak: 0.2 })),
     streep('papier', 0.9, 'M11 12 L11 9 M16 12 L16 9 M21 12 L21 9 M27 12 L27 9 M32 12 L32 9 M37 12 L37 9 M11 38 L11 41 M16 38 L16 41 M21 38 L21 41 M27 38 L27 41 M32 38 L32 41 M37 38 L37 41'),
   ],
 
   // Een kokosmat met een rode rand.
   deurmat: [
-    vloer('houtrood', romp(7, 16, 34, 20, { taps: 0.01, bol: 0.3 })),
+    vloer('stof', romp(7, 16, 34, 20, { taps: 0.01, bol: 0.3 })),
     v('touw', romp(9.4, 18.4, 29.2, 15.2, { taps: 0.01, bol: 0.2 })),
     streep('houtdonker', 0.6, 'M12 21 H36 M12 24 H36 M12 27 H36 M12 30 H36'),
+    v('stofroze', 'M24 30 Q19 26 21 23 Q23 21.6 24 23.6 Q25 21.6 27 23 Q29 26 24 30 Z'),
   ],
 
   // Een mat van mos: een groene, bobbelige plak met een paar steeltjes.
@@ -3192,24 +3194,42 @@ export const GESCHILDERD = {
     v('blad', bol(29, 23, 4.6), { glans: 0.5 }),
     v('blad', bol(35, 30, 3.4), { glans: 0.5 }),
     streep('houtdonker', 0.8, 'M20 28 L19 23 M24 30 L25 25 M31 31 L31 27'),
+    v('papier', bol(13.0, 28.5, 1.15)),
+    v('papier', bol(14.4, 29.5, 1.15)),
+    v('papier', bol(13.9, 31.2, 1.15)),
+    v('papier', bol(12.1, 31.2, 1.15)),
+    v('papier', bol(11.6, 29.5, 1.15)),
+    v('lakgeel', bol(13, 30, 0.95), { glans: 1 }),
+    v('lakpastel', bol(34.0, 23.5, 1.15)),
+    v('lakpastel', bol(35.4, 24.5, 1.15)),
+    v('lakpastel', bol(34.9, 26.2, 1.15)),
+    v('lakpastel', bol(33.1, 26.2, 1.15)),
+    v('lakpastel', bol(32.6, 24.5, 1.15)),
+    v('lakgeel', bol(34, 25, 0.95), { glans: 1 }),
+    v('papier', bol(25.0, 31.9, 1.15)),
+    v('papier', bol(26.4, 32.9, 1.15)),
+    v('papier', bol(25.9, 34.6, 1.15)),
+    v('papier', bol(24.1, 34.6, 1.15)),
+    v('papier', bol(23.6, 32.9, 1.15)),
+    v('lakgeel', bol(25, 33.4, 0.95), { glans: 1 }),
   ],
 
   // Een hangmat tussen twee palen.
   hangmat: [
-    vloer('hout', poot(3, 8, 3.6, 33)),
-    v('hout', poot(41.4, 8, 3.6, 33)),
+    vloer('berk', poot(3, 8, 3.6, 33)),
+    v('berk', poot(41.4, 8, 3.6, 33)),
     streep('touw', 0.9, 'M5 12 L10 22 M43 12 L38 22'),
-    v('stofblauw', 'M9 21 Q24 36 39 21 L39 25 Q24 40 9 25 Z'),
-    v('papier', 'M11 23.4 Q24 34.6 37 23.4 L37 24.6 Q24 36 11 24.6 Z'),
+    v('stofroze', 'M9 21 Q24 36 39 21 L39 25 Q24 40 9 25 Z'),
+    v('stofmosterd', 'M11 23.4 Q24 34.6 37 23.4 L37 24.6 Q24 36 11 24.6 Z'),
   ],
 
   // Een schommel: een plankje aan twee touwen onder een balk.
   schommel: [
-    v('hout', plaat(3, 4, 42, 4, { zak: 0.4 })),
-    vloer('houtdonker', poot(4, 7, 3.4, 34, { schuin: -1 })),
-    v('houtdonker', poot(40.6, 7, 3.4, 34, { schuin: 1 })),
+    v('lakrood', plaat(3, 4, 42, 4, { zak: 0.4 })),
+    vloer('berk', poot(4, 7, 3.4, 34, { schuin: -1 })),
+    v('berk', poot(40.6, 7, 3.4, 34, { schuin: 1 })),
     streep('touw', 1, 'M15 8 L15 29 M33 8 L33 29'),
-    v('houtrood', plaat(12, 28, 24, 4, { zak: 0.6 })),
+    v('lakgeel', plaat(12, 28, 24, 4, { zak: 0.6 })),
   ],
 
   // Een paard van opzij, met zadel, zodat er iemand op kan.
@@ -3223,7 +3243,7 @@ export const GESCHILDERD = {
     v('donker', 'M33 21 Q34 12 38 7 L37 13 Q35 18 35 23 Z'),
     v('donker', 'M9 21 Q4 26 6 34 Q8 28 10 24 Z'),
     v('donker', bol(41, 11, 0.9)),
-    v('stofblauw', 'M17 19 Q22 15 28 19 L27 25 Q22 27 18 25 Z'),
+    v('stofroze', 'M17 19 Q22 15 28 19 L27 25 Q22 27 18 25 Z'),
   ],
 
   // Een pony: lager en ronder dan het paard, met een volle manen.
