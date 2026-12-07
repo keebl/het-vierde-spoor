@@ -172,8 +172,14 @@ export const KAMER_LEVELS = {
   //
   // Directe aanwijzingen op vier, zoals overal (zie boven); rij en kolom zijn
   // weg. Hier moet alles uit combineren komen.
-  6: { n: 16, kamers: 11, rekwisieten: [2, 5], meubelDeel: 0.22, style: 'deep', maxClues: 56, minVrij: 3, soortDeel: SOORTDEEL6,
-       gewichten: { ...NIEUW, kamer: 4, kamerNiet: 7, naast: 4, zelfdeKamer: 7, aantalKamer: 6, buren: 6, noord: 4, west: 4, opRij: 0, opKolom: 0, rand: 1, hoek: 1, aantalNaast: 6 } },
+  // koppel.min: de keuring eist dat minstens acht van de vijftien verdachten
+  // in het spoor iets kwijtraken door een koppeling (fase C, deel 1). De oude
+  // bouwer haalt dat vanzelf: gemeten 14 tot 15 van 15.
+  6: { n: 16, kamers: 11, rekwisieten: [2, 5], meubelDeel: 0.22, style: 'deep', maxClues: 56, minVrij: 3, soortDeel: SOORTDEEL6, koppel: { min: 8 },
+       // Fase C, deel 1: ook de nieuwe koppelingen (afstand, schuin,
+       // windrichting), voor variatie; de oude bouwer kiest ze op gewicht.
+       gewichten: { ...NIEUW, kamer: 4, kamerNiet: 7, naast: 4, zelfdeKamer: 7, aantalKamer: 6, buren: 6, noord: 4, west: 4, opRij: 0, opKolom: 0, rand: 1, hoek: 1, aantalNaast: 6,
+         rijenAfstand: 3, kolommenAfstand: 3, schuin: 2, richting: 3 } },
 };
 
 // ------------------------------------------------- het sjabloon per niveau
@@ -187,17 +193,27 @@ export const KAMER_LEVELS = {
 // `band` is wat de menselijke solver nodig mag hebben (criterium 7): tot en
 // met niveau drie alleen doorstrepen (tier 2), daarboven mag het zwaarder.
 const SAMEN = { zelfdeKamer: 3, buren: 2, noord: 2, west: 2, aantalKamer: 3, aantalNaast: 2, aantalOp: 2 };
+// Fase C, deel 1 (specs/engine-extension.md, "clues that link people"): vanaf
+// niveau drie krijgt een deel van de verdachten geen eigen aanwijzing maar
+// een koppeling aan een ander (`koppel.deel`), en het spoor moet minstens
+// `koppel.min` verdachten iets laten kwijtraken door een koppeling; er mag
+// `koppel.extra` zin over twee of iedereen meer bij dan zonder. De
+// dochter vond de hints te recht-toe-recht-aan (Guus, 2026-12-06). Niveau drie
+// krijgt 200 pogingen in plaats van 100: met minder eigen aanwijzingen haalt
+// een wereld met weinig zitplaatsen (station) de eis "iemand op een stuk"
+// minder vaak, en een poging kost daar maar milliseconden.
+const KOPPEL = { ...SAMEN, rijenAfstand: 3, kolommenAfstand: 3, schuin: 2, richting: 3 };
 export const BOUW = {
   1: { eigen: { kamer: 3, kamerOf: 4, op: 5, enigeOp: 2, naast: 3, naastType: 2, voorRaam: 2, kamerNiet: 1, rand: 1 },
        samen: SAMEN, band: { maxTier: 2, min: 0 } },
   2: { eigen: { kamer: 2, kamerOf: 4, op: 4, enigeOp: 3, typeOf: 3, nietNiet: 2, nietOp: 1, naast: 3, naastType: 3, voorRaam: 2, hoekKamer: 1, kamerNiet: 1, rand: 1 },
        samen: SAMEN, band: { maxTier: 2, min: 1 } },
-  3: { rondes: 3, greep: 40, greepRonde: 40, eigen: { kamer: 1, kamerOf: 4, op: 3, enigeOp: 3, typeOf: 3, nietNiet: 2, nietOp: 1, naast: 3, naastType: 3, voorRaam: 2, hoekKamer: 1, en: 5, kamerNiet: 1 },
-       samen: SAMEN, eisOf: true, eisOp: true, band: { maxTier: 2, min: 2 } },
+  3: { rondes: 3, pogingen: 200, greep: 40, greepRonde: 40, eigen: { kamer: 1, kamerOf: 4, op: 3, enigeOp: 3, typeOf: 3, nietNiet: 2, nietOp: 1, naast: 3, naastType: 3, voorRaam: 2, hoekKamer: 1, en: 5, kamerNiet: 1 },
+       samen: KOPPEL, koppel: { deel: 0.5, min: 3, extra: 1 }, eisOf: true, eisOp: true, band: { maxTier: 2, min: 2 } },
   4: { rondes: 3, minVrij: 2, pogingen: 150, greep: 40, greepRonde: 40, eigen: { kamerOf: 4, op: 2, enigeOp: 3, typeOf: 3, nietNiet: 3, nietOp: 2, naast: 3, naastType: 3, voorRaam: 2, hoekKamer: 1, en: 6, rijEnKamerAls: 1, kamerNiet: 2 },
-       samen: { ...SAMEN, ofwelPersoon: 3 }, eisOf: true, eisOp: true, band: { maxTier: 4, min: 3 } },
+       samen: { ...KOPPEL, ofwelPersoon: 3 }, koppel: { deel: 0.5, min: 4, extra: 1 }, eisOf: true, eisOp: true, band: { maxTier: 4, min: 3 } },
   5: { rondes: 3, minVrij: 2, pogingen: 60, greep: 40, greepRonde: 40, extraDeel: 0.3, kamers: 12, opTelling: true, eigen: { kamerOf: 4, op: 2, enigeOp: 3, typeOf: 3, nietNiet: 3, nietOp: 2, naast: 3, naastType: 3, voorRaam: 2, hoekKamer: 1, en: 6, rijEnKamerAls: 1, kamerNiet: 2 },
-       samen: { ...SAMEN, ofwelPersoon: 3, wieOp: 2 }, eisOf: true, eisOp: true, band: { maxTier: 4, min: 6 } },
+       samen: { ...KOPPEL, ofwelPersoon: 3, wieOp: 2 }, koppel: { deel: 0.5, min: 6, extra: 1 }, eisOf: true, eisOp: true, band: { maxTier: 4, min: 6 } },
   6: { rondes: 3, minVrij: 2, pogingen: 60, greep: 40, greepRonde: 40, extraDeel: 0.3, kamers: 12, opTelling: true, eigen: { kamerOf: 4, op: 2, enigeOp: 3, typeOf: 3, nietNiet: 3, nietOp: 2, naast: 3, naastType: 3, voorRaam: 2, hoekKamer: 1, en: 6, rijEnKamerAls: 1, kamerNiet: 2 },
        samen: { ...SAMEN, ofwelPersoon: 3, wieOp: 2 }, eisOf: true, eisOp: true, band: { maxTier: 4, min: 8 } },
 };

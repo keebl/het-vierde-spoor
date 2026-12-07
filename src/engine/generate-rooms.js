@@ -18,7 +18,7 @@ import {
   kamerBuren, naastMeubel, typeOp, typeTelling, naastType, inKamerhoek,
 } from './rooms.js';
 import { makeRng } from './rng.js';
-import { redeneer } from './redeneer.js';
+import { redeneer, isKoppel, geraaktDoorKoppeling } from './redeneer.js';
 
 // Een poging die de solver niet binnen zijn budget rond krijgt, gooien we weg.
 class TeZwaar extends Error {}
@@ -219,6 +219,23 @@ function bouwVijver(rooster, plaats, slachtofferIdx, rng, gewichten, { minVrij =
         if (rijVan(n, a) < rijVan(n, b)) zet('wieOp', { t, ref: r, rel: 'noord' });
         if (kolVan(n, a) < kolVan(n, b)) zet('wieOp', { t, ref: r, rel: 'west' });
       }
+    }
+  }
+  // Fase C, deel 1: koppelingen tussen twee mensen (specs/engine-extension.md).
+  // Alleen afstanden van één tot drie: verder weg zegt "precies vijf rijen"
+  // op een klein bord bijna waar iemand staat, en dat is weer invullen.
+  for (let p = 0; p < n; p++) {
+    for (let q = p + 1; q < n; q++) {
+      const a = plaats[p];
+      const b = plaats[q];
+      const dr = Math.abs(rijVan(n, a) - rijVan(n, b));
+      const dk = Math.abs(kolVan(n, a) - kolVan(n, b));
+      if (dr <= 3) zet('rijenAfstand', { p, q, aantal: dr });
+      if (dk <= 3) zet('kolommenAfstand', { p, q, aantal: dk });
+      if (dr === 1 && dk === 1) zet('schuin', { p, q });
+      const [boven, onder] = rijVan(n, a) < rijVan(n, b) ? [p, q] : [q, p];
+      const rel = kolVan(n, plaats[boven]) < kolVan(n, plaats[onder]) ? 'noordwest' : 'noordoost';
+      zet('richting', { p: boven, q: onder, rel });
     }
   }
   for (const t of typen) {
@@ -569,6 +586,18 @@ export function bouwPerPersoon(rooster, plaats, slachtofferIdx, rng, params, bud
 
   // Eisen van het niveau: een "of" en iets op een stuk (B2, criterium 11),
   // en minstens de helft over iets op het bord.
+  // Fase C, deel 1 (specs/engine-extension.md, "clues that link people"):
+  // een deel van de mensen krijgt geen eigen aanwijzing maar een koppeling
+  // aan iemand anders. Eerst de eigen aanwijzingen van de rest, dan de
+  // koppelingen: zo wint een koppeling aan iemand die al vastzit, en moet de
+  // speler de een vinden voordat hij de ander kan plaatsen.
+  const koppelAantal = bouw.koppel ? Math.ceil(bouw.koppel.deel * personen.length) : 0;
+  // Wie op een stuk staat, houdt liefst zijn eigen aanwijzing: het niveau
+  // eist er een over iemand op een stuk (eisOp), en die kan alleen van
+  // iemand komen die ergens op staat. Eerst liepen zo 78 van de 100 pogingen
+  // op niveau drie vast ("eis niet gehaald", station, keur-9).
+  const opStuk = (p) => eigenVan.get(p).some(opIets);
+  const gekoppeld = new Set([...personen.filter((p) => !opStuk(p)), ...personen.filter(opStuk)].slice(0, koppelAantal));
   const eigen = [];
   const eisen = [];
   if (bouw.eisOf) eisen.push(isOf);
@@ -579,9 +608,13 @@ export function bouwPerPersoon(rooster, plaats, slachtofferIdx, rng, params, bud
   const perSoortMax = maxPerSoort(n - 1, params.soortDeel);
   const vol = (c) => eigen.filter((x) => x.soort === c.soort).length >= perSoortMax;
   for (const p of personen) {
+    if (gekoppeld.has(p)) continue;
     let kandidaten = eigenVan.get(p);
     if (kandidaten.some((c) => !vol(c))) kandidaten = kandidaten.filter((c) => !vol(c));
-    const eis = eisen.find((e) => kandidaten.some(e));
+    // De zeldzaamste eis eerst: een "of" kan iedereen krijgen, iets op een
+    // stuk alleen wie ergens op staat. Met koppelingen krijgen minder mensen
+    // een eigen aanwijzing, en dan ging de "of" naar de enige op een stuk.
+    const eis = (koppelAantal ? [...eisen].reverse() : eisen).find((e) => kandidaten.some(e));
     if (eis) kandidaten = kandidaten.filter(eis);
     const stukNodig = eigen.filter(overStuk).length * 2 < eigen.length + 1;
     if (!eis && stukNodig && kandidaten.some(overStuk)) kandidaten = kandidaten.filter(overStuk);
@@ -593,6 +626,24 @@ export function bouwPerPersoon(rooster, plaats, slachtofferIdx, rng, params, bud
   // Een eis die niemand kon halen (niemand zit ergens op), dan is deze
   // poging niets: een andere plaatsing wel.
   if (eisen.length) return reden('eis niet gehaald');
+
+  // De koppelingen: per gekoppelde persoon één aanwijzing over hem en een
+  // ander, op winst. Niemand komt op meer dan twee regels (criterium 10).
+  const regels = new Array(n).fill(0);
+  for (const c of eigen) regels[c.p]++;
+  const koppelingen = [];
+  const vrijeSamen = samen.slice();
+  for (const p of personen) {
+    if (!gekoppeld.has(p)) continue;
+    // Ook hier niet te veel van één soort (regel 4 van check-spreiding).
+    const soortVol = (c) => [...eigen, ...koppelingen].filter((x) => x.soort === c.soort).length >= perSoortMax;
+    const kandidaten = vrijeSamen.filter((c) => isKoppel(c) && !soortVol(c) && namenVan(c).includes(p) && namenVan(c).every((x) => regels[x] < 2));
+    const c = besteOpWinst(rooster, [...eigen, ...koppelingen], kandidaten, bouw.greep ?? 10, meet);
+    if (!c) return reden('geen koppeling');
+    vrijeSamen.splice(vrijeSamen.indexOf(c), 1);
+    koppelingen.push(c);
+    for (const x of namenVan(c)) regels[x]++;
+  }
 
   // Verbeterronde: per persoon kijken of een andere eigen aanwijzing, naast
   // alle andere, meer wegstreept. Op de grote borden is de eerste keuze vaak
@@ -622,23 +673,31 @@ export function bouwPerPersoon(rooster, plaats, slachtofferIdx, rng, params, bud
     return uit.count === 1;
   };
 
-  const max = bouw.maxErbij ?? Math.ceil(n / 3);
-  const erbij = [];
-  const perNaam = new Array(n).fill(1);
+  // Met koppelingen mag er één bij (koppel.extra): wie alleen via een ander
+  // vastligt, heeft soms nog een zin over twee nodig (station, keur-9).
+  const max = (bouw.maxErbij ?? Math.ceil(n / 3)) + (bouw.koppel?.extra ?? 0);
+  const vast = koppelingen.length;
+  const erbij = koppelingen.slice();
+  const perNaam = koppelAantal ? regels : new Array(n).fill(1);
   perNaam[slachtofferIdx] = 0;
-  const rest = samen.slice();
+  const rest = vrijeSamen;
   while (!uniek([...eigen, ...erbij])) {
-    if (erbij.length >= max) return reden('te veel erbij');
+    if (erbij.length - vast >= max) return reden('te veel erbij');
     // Niemand komt op meer dan twee regels (criterium 10).
-    const mag = rest.filter((c) => namenVan(c).every((p) => perNaam[p] < 2));
+    // Met koppelingen ook hier niet te veel van één soort (regel 4): de
+    // koppelingen vullen een soort al half, en dan kwam "schuin" er drie keer
+    // in te staan op acht aanwijzingen.
+    const totaal = eigen.length + erbij.length + 1;
+    const soortVol = (c) => bouw.koppel && [...eigen, ...erbij].filter((x) => x.soort === c.soort).length >= maxPerSoort(totaal, params.soortDeel);
+    const mag = rest.filter((c) => namenVan(c).every((p) => perNaam[p] < 2) && !soortVol(c));
     const c = besteOpWinst(rooster, [...eigen, ...erbij], mag, bouw.greepSamen ?? 30, meet);
     if (!c) return reden('geen erbij');
     rest.splice(rest.indexOf(c), 1);
     erbij.push(c);
     for (const p of namenVan(c)) perNaam[p]++;
   }
-  // Wat van het erbij weg kan, gaat weg.
-  for (let i = erbij.length - 1; i >= 0; i--) {
+  // Wat van het erbij weg kan, gaat weg; de koppelingen blijven staan.
+  for (let i = erbij.length - 1; i >= vast; i--) {
     const zonder = erbij.filter((_, j) => j !== i);
     if (uniek([...eigen, ...zonder])) erbij.splice(i, 1);
   }
@@ -657,6 +716,19 @@ export function bandMis(spoor, band) {
   if (g.lengte < band.min) mis += (band.min - g.lengte) / Math.max(1, band.min);
   if (band.max && g.lengte > band.max) mis += (g.lengte - band.max) / band.max;
   return mis;
+}
+
+// Hoeveel verdachten raakten in het spoor iets kwijt door een koppeling,
+// voordat ze stonden (zie geraaktDoorKoppeling in redeneer.js)?
+export function koppelTelling(spoor, aanwijzingen, n, slachtofferIdx) {
+  if (!spoor.opgelost) return 0;
+  return geraaktDoorKoppeling(spoor, aanwijzingen, n).filter((x, p) => x && p !== slachtofferIdx).length;
+}
+
+// Haalt het bord het minimum aan koppelingen van zijn niveau (criterium C-a)?
+export function koppelMis(aantal, eis) {
+  if (!eis?.min || aantal >= eis.min) return 0;
+  return (eis.min - aantal) / eis.min;
 }
 
 function pogingPerPersoon(params, rng, sleutelTekst) {
@@ -688,9 +760,11 @@ function pogingPerPersoon(params, rng, sleutelTekst) {
   const aanwijzingen = bouwPerPersoon(rooster, plaats, slachtofferIdx, makeRng(`${sleutelTekst}:sjabloon`), params, budget);
   if (!aanwijzingen) return null;
   const spoor = redeneer(rooster, aanwijzingen, { maxTier: params.bouw.band?.maxTier ?? 4, budget: 5_000_000 });
+  const koppel = koppelTelling(spoor, aanwijzingen, rooster.n, slachtofferIdx);
   return {
     rooster, plaats, slachtofferIdx, dader, kamerIdx, aanwijzingen,
-    graad: graad(rooster, aanwijzingen), spoor, mis: bandMis(spoor, params.bouw.band),
+    graad: graad(rooster, aanwijzingen), spoor, koppel,
+    mis: bandMis(spoor, params.bouw.band) + koppelMis(koppel, params.bouw.koppel),
   };
 }
 

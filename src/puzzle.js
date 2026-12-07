@@ -348,7 +348,8 @@ export function bouwKamerGen(settings, voortgang = null) {
 // aan de motor of de inrichting zou dezelfde link anders een ander bord
 // geven dan een nieuwe bezoeker ziet (review fase B). Ophogen bij elke
 // wijziging die borden verschuift; tools/pool.mjs schrijft hem mee.
-export const BORDVERSIE = 'b2';
+// b3: fase C, deel 1 (koppelingen), verschoof niveau drie en hoger.
+export const BORDVERSIE = 'b3';
 
 const GEN_VELDEN = ['plaats', 'slachtofferIdx', 'dader', 'kamerIdx', 'aanwijzingen', 'graad', 'mis', 'poging'];
 const ROOSTER_VELDEN = ['n', 'kamerVan', 'meubelOp', 'vrij', 'kamers', 'meubelAantal', 'blokAantal', 'stukken', 'ramen', 'kamerNamen'];

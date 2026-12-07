@@ -567,3 +567,36 @@ export function pasToe(techniek, rooster, aanwijzingen, dom, geplaatst = null) {
   const stap = f(st);
   return { stap, dom: st.dom.map((d) => [...d].sort((a, b) => a - b)) };
 }
+
+// ------------------------------------------------------------ koppelingen
+//
+// Fase C, deel 1 (specs/engine-extension.md, "clues that link people"). De
+// dochter vond de hints te recht-toe-recht-aan (2026-12-06): bijna iedereen
+// stond na zijn eigen aanwijzing en wat doorstrepen al vast, en dan is het
+// een invuloefening. De maat daarvoor kijkt naar het oplossen, niet naar de
+// zinnen: wie raakte er in het spoor vakjes kwijt door een aanwijzing over
+// twee mensen, voordat hij stond? (geraaktDoorKoppeling)
+//
+// Eerst telde dit wie er zonder alle koppelingen niet meer te plaatsen was.
+// Dat zei te weinig: één koppeling die nodig is voor de uniekheid laat
+// zonder hem het halve bord open, ook al stond verder iedereen na zijn
+// eigen zin al bijna vast (gemeten op niveau 3: zes van de zes).
+
+// Gaat deze aanwijzing over twee mensen tegelijk? Ook "wie op de kruk zat,
+// stond ten noorden van Pien": daar is de een pas te vinden via de ander.
+export const isKoppel = (c) => personenIn(c).length >= 2 || c.ref != null;
+
+// Wie raakte in het spoor iets kwijt door een koppeling, voordat hij stond?
+// Een stap telt als koppelstap als hij een aanwijzing over twee mensen
+// gebruikte (combineer, relatie, een aanname die erop vastliep). Geeft per
+// persoon true/false.
+export function geraaktDoorKoppeling(spoor, aanwijzingen, n) {
+  const uit = new Array(n).fill(false);
+  const staat = new Array(n).fill(false);
+  for (const s of spoor.stappen) {
+    if (s.geplaatst) staat[s.geplaatst.p] = true;
+    if (!s.aanwijzingen.some((i) => isKoppel(aanwijzingen[i]))) continue;
+    for (const g of s.geschrapt) if (!staat[g.p]) uit[g.p] = true;
+  }
+  return uit;
+}

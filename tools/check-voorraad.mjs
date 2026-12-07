@@ -22,8 +22,13 @@ import { SCHATTING } from '../src/ui/bouwer.js';
 // dan telt de doorlooptijd nauwelijks (Guus, 2026-11-18): 4 s, en voor
 // niveau vijf 120 s (keuring fase B mat 67 s in de voorraad en 106 s in de
 // spreiding; "volgens mij gingen wij asynchroom bouwen, de doorlooptijd
-// boeit me dan niet zo").
-export const BEGROTING = { 1: 0.25, 2: 0.25, 3: 0.25, 4: 4, 5: 120, 6: 15 };
+// boeit me dan niet zo"). Niveau drie 1 s sinds fase C deel 1: de bouwer
+// zoekt daar nu een koppeling per verdachte en mag tot 200 pogingen doen.
+// Over 150 seeds is hij sneller dan ervoor (mediaan 0,09 tegen 0,18 s, p99
+// 0,66 tegen 0,93 s op de cloudmachine), maar keur-9 trekt toevallig 94
+// pogingen en kost 1,1 s. Ook niveau drie bouwt in de worker, dus de pagina
+// bevriest niet; het bouwscherm belooft al 1 s (SCHATTING).
+export const BEGROTING = { 1: 0.25, 2: 0.25, 3: 1, 4: 4, 5: 120, 6: 15 };
 const SPEELRUIMTE = Number(process.env.BEGROTING_SPEELRUIMTE ?? 1.5);
 
 // `--kort` (elke pull request): drie borden per niveau en drie seeds voor de

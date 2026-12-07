@@ -417,3 +417,117 @@ A1–A4 and B1–B2. Every board shifts once (decision 4); the fingerprints in
 
 Measured on `meet-0..19` (laptop), median chain 2 / 3 / 5 / 6 / 30 / 45 for levels 1–6
 (criterion 8 holds); levels 1–4 build 20 of 20 seeds.
+
+## Phase C, part 1: clues that link people (proposed 2026-12-06)
+Status: approved 2026-12-06 (Guus, decision card: "Ja, niveau 3–6 verschuiven").
+
+### Why the plan changed
+Guus, 2026-12-06: his daughter is not drawn to the game; she finds the clues too often
+straightforward, so solving turns into filling in. The goal of this part is that she has
+to reason through links between people. The new levels (step 16, with 16×16 as level 7)
+come after this part ("3 doen we als dit klaar is"). Steps 13–15 (special cells, roles,
+area rules) follow in a later thread, as agreed the same day.
+
+### What we measured (2026-12-06, main `17c1408`)
+Six seeds (`keur-0..5`) per level in the manor world, clues whose sentence names two or
+more people:
+
+| level | clues | link two people | share |
+|---|---|---|---|
+| 2 | 39 | 5 | 13 % |
+| 3 | 48 | 10 | 21 % |
+| 4 | 57 | 6 | 11 % |
+| 5 | 81 | 12 | 15 % |
+
+This is the template builder doing what decision 3 asked: one own clue per person, and at
+most `ceil(n / 3)` shared clues on top. Most own clues (`kamerOf`, `en`, `enigeOp`,
+`typeOf`) leave a person on one to three cells by themselves, so most placements need no
+other person. The cause is the builder's quota, not a missing clue kind; adding kinds
+alone would not change the feel.
+
+### Decisions (proposed)
+C1. **Links are the backbone from level 3.** Every non-victim person still appears in
+    the clues, but on levels 3–6 a share of the people can only be placed through
+    another person: link share at least 1/3 on level 3, 40 % on level 4, half on levels
+    5–6. Levels 1–2 stay as they are (the learning levels, no shift).
+C2. **Measured on the solving, not on the sentences.** The human solver's trace marks
+    each placement whose deciding step used a clue about two people. A board is
+    accepted only when at least `koppelMin` placements depend on a link (level 3: 2,
+    level 4: 3, level 5: 4, level 6: 5). This replaces "exactly one own clue per person"
+    (criterion 9) for those levels: a person may have no own clue when a link places them.
+C3. **No own clue that pins a person alone.** From level 3, an own clue may not leave a
+    person on fewer than `minVrij` cells by itself (already 2–3); new: at most half of
+    the own clues may leave three cells or fewer.
+C4. **New link clues (step 12, widened):** `rechtBoven` / `rechtOnder` ("stond recht
+    boven / onder", same column), `preciesNRijen` / `preciesNKolommen` ("precies twee
+    rijen tussen"), `linksboven` ("ten noordwesten van"), `alleenMet` ("was alleen met
+    … in een kamer"), `zelfdeType` ("stond op hetzelfde soort meubel als"), `nietZelfdeKamer`,
+    and the referring form "wie op de kruk zat, stond ten noorden van Clara" (extends
+    `wieOp`). Each with `eval`, `propageer`, `uitleg`, a Dutch sentence and solver support
+    (technique `relatie`).
+C5. **One more board shift, for levels 3–6 only.** `BORDVERSIE` becomes `b3`; saved
+    progress on an older board is handled as in phase B. The level 5–6 pool and the
+    path stops of 7×7 and up are rebuilt; path stops of 5×5 and 6×6 stay identical.
+    This overrides the earlier "levels 1–5 do not shift" (1A, 2026-12-05) for levels
+    3–5, because the daughter plays those.
+
+### Acceptance criteria (part 1)
+C-a. Given a room board of level 3–6, then at least `koppelMin` placements in its trace
+     depend on a clue about two people, and the link share of C1 holds; the keuring
+     (`check:spreiding`) fails otherwise, with the puzzle id.
+C-b. Given a new link clue in any solution, then it is true, and its `propageer` is sound
+     against `telPlaatsingen` on 200 random partial boards.
+C-c. Given levels 1–2 and path stops of 5×5 and 6×6, then their fingerprints are
+     unchanged.
+C-d. Criteria 1–4, 8, 10, 12 and 19–21 still hold; criterion 9 is replaced by C-a on
+     levels 3–6.
+C-e. The daughter plays a fresh level 3 and level 5 board; her verdict goes into
+     `STATUS.md`.
+
+### Plan (part 1)
+1. Link measure in `redeneer.js` and the keuring rule (tests first: a hand-made board
+   where a placement depends on a pair clue).
+2. New link kinds in `rooms.js` and `rooms-text.js`, with soundness fixtures.
+3. Builder: `bouwPerPersoon` picks links first for a share of the people, then own
+   clues for the rest; bands `koppelMin` in `difficulty.js`. Measure per level.
+4. Level 6 (old builder) gets the new kinds and the same gate.
+5. Rebuild the pool and the path stops from 7×7, rewrite fingerprints, full keuring,
+   screenshots at phone and desktop width.
+
+Risk: link-heavy boards are harder to make unique; build time on level 5 may rise. Stop
+rule as in step 8: if fewer than 19 of 20 seeds succeed, stop and ask Guus.
+
+### Part 1 as built (2026-12-06)
+- **Measure.** `geraaktDoorKoppeling` in `redeneer.js`: a suspect counts when a step of
+  the human solver that used a clue about two people (`isKoppel`: two persons, or a
+  `ref`) struck cells of that suspect before they were placed. The first idea (who is no
+  longer placed without the link clues) said too little: one link needed for uniqueness
+  left half the board open even where everyone was nearly pinned by an own clue.
+- **Builder.** `bouwPerPersoon` with `bouw.koppel = { deel, min, extra }`: half of the
+  suspects (`deel` 0.5) get a link chosen on gain after the own clues of the rest;
+  suspects on a piece keep their own clue (the level demands one about a piece); the
+  rarest demand goes first; at most `perSoortMax` of a kind, also among the extra
+  clues; `extra` 1 allows one more shared clue. Level 3 gets 200 attempts (station,
+  `keur-9`, needed them). Links are never pruned; keuring rule 8 exempts them like own
+  clues.
+- **Link kinds.** `rijenAfstand` and `kolommenAfstand` (distance 0–3), `schuin`,
+  `richting` (`noordwest` / `noordoost`), with pair propagation in `rooms.js`
+  (`OVER_TWEE`, which also knows two people never share a row or column). Soundness:
+  200 random 4×4 positions per kind in `check-redeneer.mjs` against all 24 placements.
+  `zelfdeType` and `alleenMet` were dropped: the first needs a word for "kind of piece"
+  the content does not have, the second reads like the case question.
+- **Bands.** `koppel.min` 3 / 4 / 6 on levels 3 / 4 / 5; level 6 (old builder) gets the
+  new kinds by weight and `koppel.min` 8 in the keuring only.
+- **Measured** on the manor world, `keur-0..5`, suspects losing cells through a link:
+
+  | level | before (main `17c1408`) | after | link sentences before → after |
+  |---|---|---|---|
+  | 3 | 0–4 of 6 (median 2.5) | 4–5 of 6 (median 5) | 21 % → 48 % |
+  | 4 | 0–4 of 8 (median 1) | 5–7 of 8 (median 6) | 11 % → 53 % |
+  | 5 | 1–5 of 11 (median 3) | 7–11 of 11 (median 9.5) | 16 % → 56 % |
+  | 6 | 12–15 of 15 (3 seeds) | 14–15 of 15 | |
+
+  Slowest level-5 build in that sample 46 s alone, 70 s with the full keuring running beside it (budget 120 s). The path got heavier from 9×9 up (last stop 99 → 161 on the weight scale): link clues need more steps, and the stops are still picked by the same rule. Levels 1–2 unchanged.
+- **Saved progress.** `BORDVERSIE` `b3`; the player keeps a level 1–2 board saved under
+  version 2.
+
