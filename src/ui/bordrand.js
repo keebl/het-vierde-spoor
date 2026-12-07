@@ -145,6 +145,13 @@ function kwast(g, L, d, zaad, kant = 'boven') {
       d: pad, stroke: kleur, 'stroke-width': dik, 'stroke-linecap': 'round', fill: 'none',
       opacity: o === 1 ? null : o,
     }),
+    // Een geschilderd vlak met een omtrek, zoals de meubels: vulling en
+    // inktlijn in één. De nachtranden hebben geen omtrek nodig, want daar
+    // is licht het onderwerp; de lijsten wel, want daar is het de vorm.
+    vorm: (pad, kleur, lijn = INKT, dik = 2, o = 1) => bij('path', {
+      d: pad, fill: kleur, stroke: lijn, 'stroke-width': dik, 'stroke-linejoin': 'round',
+      opacity: o === 1 ? null : o,
+    }),
     stip: (x, y, r, kleur, o = 1) => bij('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r, fill: kleur, opacity: o === 1 ? null : o }),
     ovaal: (x, y, rx, ry, kleur, o = 1) => bij('ellipse', { cx: x.toFixed(1), cy: y.toFixed(1), rx, ry, fill: kleur, opacity: o === 1 ? null : o }),
 
@@ -268,7 +275,7 @@ function kwast(g, L, d, zaad, kant = 'boven') {
 // lantaarn op beige is een gele vlek; dezelfde lantaarn op nachtblauw is een
 // lantaarn.
 
-export const RANDSTIJLEN = {
+const NACHTRANDEN = {
   // Het Verstilde Woud bij nacht.
   //
   // Dit is geen patroon maar een plaat: vier kanten die samen een scene
@@ -3256,8 +3263,275 @@ export const RANDSTIJLEN = {
   },
 };
 
-// Geen wereld herkend? Dan het landhuis: donker hout doet nergens pijn.
+// --------------------------------------------------- de geschilderde lijsten
+//
+// Guus, 2026-12-07, toen de meubels in de nieuwe stijl stonden: "de randen
+// moeten gewoon ook meer in de nieuwe stijl, die zijn nog niet heel mooi
+// getekend". Naast de nieuwe meubels - gelakt, fel, met een inktlijn erom -
+// las de nacht als iets uit een ander spel: donker, klein van detail, en
+// wat er gloeide was op telefoonmaat een vlek. De nacht was het antwoord op
+// "meer leven" toen alles nog bruin was; nu de meubels zelf leven, vecht hij
+// ermee.
+//
+// Een lijst is daarom weer een lijst, maar dan geschilderd zoals de meubels:
+//   - Stroken in verstek, elk een gelakte kleur met een inktlijn erom, zoals
+//     een echte lijst met profiel. De verstek is geen sier: zonder lopen de
+//     stroken van twee kanten in de hoek over elkaar heen en wordt het
+//     geruit.
+//   - Licht van linksboven, net als bij de meubels: op de boven- en
+//     linkerkant glanst de buitenrand, op de rechter- en onderkant de
+//     binnenrand. Eén lichtrichting voor alles, anders lijkt het bord te
+//     kantelen.
+//   - Eén ding om naar te kijken per kant (een hartje, een ster), en een
+//     motief eromheen dat rustig herhaalt. Niet meer: het bord is de puzzel.
+//   - De opening is recht. De golvende binnenrand hoorde bij de nacht, waar
+//     niets recht mocht zijn; naast een gelakte lijst leest hij als slordig
+//     zagen.
+
+const INKT = '#2b1d2e';
+const verlicht = (kant) => (kant === 'rechts' || kant === 'onder' ? 'binnen' : 'buiten');
+
+// Eén strook profiel, in verstek, met glans aan de kant waar het licht valt.
+function strook(b, y0, y1, kleur, lijn) {
+  const { L } = b;
+  const f = (v) => v.toFixed(1);
+  b.vorm(`M${f(y0)} ${f(y0)} H${f(L - y0)} L${f(L - y1)} ${f(y1)} H${f(y1)} Z`, kleur, INKT, lijn);
+  const h = y1 - y0;
+  const [gy, sy] = verlicht(b.kant) === 'buiten' ? [y0 + h * 0.26, y1 - h * 0.22] : [y1 - h * 0.26, y0 + h * 0.22];
+  if (h > lijn * 3) {
+    b.streek(`M${f(gy + h)} ${f(gy)} H${f(L - gy - h)}`, meng(kleur, '#ffffff', 0.55), Math.max(0.8, h * 0.16), 0.75);
+    b.streek(`M${f(sy + h)} ${f(sy)} H${f(L - sy - h)}`, meng(kleur, '#000000', 0.28), Math.max(0.8, h * 0.14), 0.45);
+  }
+}
+
+// Een madeliefje, rond (x, y). Rond van zichzelf, dus het hoeft niet rechtop.
+function madelief(b, x, y, r, blad, hart, lijn) {
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 72 - 90) * Math.PI / 180;
+    const px = x + Math.cos(a) * r * 0.55;
+    const py = y + Math.sin(a) * r * 0.55;
+    b.g.append(el('ellipse', {
+      cx: px.toFixed(1), cy: py.toFixed(1), rx: (r * 0.5).toFixed(1), ry: (r * 0.3).toFixed(1),
+      transform: `rotate(${i * 72} ${px.toFixed(1)} ${py.toFixed(1)})`,
+      fill: blad, stroke: INKT, 'stroke-width': lijn * 0.7,
+    }));
+  }
+  b.g.append(el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (r * 0.34).toFixed(1), fill: hart, stroke: INKT, 'stroke-width': lijn * 0.7 }));
+  b.stip(x - r * 0.1, y - r * 0.12, r * 0.12, '#ffffff', 0.8);
+}
+
+// Een hartje rond de oorsprong, punt naar beneden. Alleen binnen rechtop().
+const hartpad = (r) => {
+  const f = (v) => (v * r).toFixed(1);
+  return `M0 ${f(0.85)} C${f(-1.35)} ${f(-0.05)} ${f(-0.85)} ${f(-1.15)} 0 ${f(-0.4)} C${f(0.85)} ${f(-1.15)} ${f(1.35)} ${f(-0.05)} 0 ${f(0.85)} Z`;
+};
+
+// Een ster met vijf punten rond de oorsprong.
+const sterpad = (r) => {
+  let p = '';
+  for (let i = 0; i < 10; i++) {
+    const a = (i * 36 - 90) * Math.PI / 180;
+    const rr = i % 2 ? r * 0.45 : r;
+    p += `${i ? 'L' : 'M'}${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)} `;
+  }
+  return `${p}Z`;
+};
+
+const LIJSTEN = {
+  // Het landhuis, 1930: een geschilderde lijst zoals de nieuwe meubels -
+  // blauw gelakt, een gouden kraal, een mintgroen paneel met madeliefjes en
+  // een berken binnenrand. In de hoeken een roze blok met een bloem, midden
+  // op elke kant een gouden medaillon met een hartje. Dezelfde vijf kleuren
+  // als de kasten en de ladekast, zodat lijst en meubels één huis zijn.
+  landhuis: {
+    lijst: true, dag: true, blad: '#fbeed2',
+    kern: '#8ee0c8', koel: '#2b1d2e', warm: '#fff2b8', stap: 40,
+    gloed: '#ffd166',
+    verf(b) {
+      const { d, L } = b;
+      const s = d / 100;
+      const lijn = Math.max(1.4, 3 * s);
+      strook(b, 0, d * 0.3, '#3b82d9', lijn);
+      strook(b, d * 0.3, d * 0.4, '#f0b62a', lijn);
+      strook(b, d * 0.4, d * 0.86, '#4fc4a8', lijn);
+      strook(b, d * 0.86, d, '#e2b878', lijn);
+
+      // Kralen in de gouden strook.
+      for (let x = d * 0.5; x < L - d * 0.5; x += d * 0.13) {
+        b.g.append(el('circle', { cx: x.toFixed(1), cy: (d * 0.35).toFixed(1), r: (d * 0.032).toFixed(1), fill: '#ffe08a', stroke: '#8a5a12', 'stroke-width': lijn * 0.4 }));
+      }
+
+      // Het paneel: madeliefje, ruitje, madeliefje. Vanaf het midden naar
+      // buiten gezet, zodat het medaillon altijd tussen twee bloemen staat
+      // en beide uiteinden gelijk ophouden, hoe lang de kant ook is.
+      const y = d * 0.63;
+      const tussen = d * 0.78;
+      for (let k = 1; L / 2 + k * tussen < L - d * 1.15; k++) {
+        for (const x of [L / 2 - k * tussen, L / 2 + k * tussen]) {
+          if (k % 2) {
+            b.loof(x - d * 0.2, y + d * 0.04, d * 0.17, d * 0.08, 200, '#2f8a5a');
+            b.loof(x + d * 0.2, y + d * 0.04, d * 0.17, d * 0.08, -20, '#2f8a5a');
+            madelief(b, x, y, d * 0.15, k % 4 === 1 ? '#ffffff' : '#ffd6e8', '#f0b62a', lijn);
+          } else {
+            b.vorm(`M${x.toFixed(1)} ${(y - d * 0.09).toFixed(1)} l${(d * 0.07).toFixed(1)} ${(d * 0.09).toFixed(1)} l${(-d * 0.07).toFixed(1)} ${(d * 0.09).toFixed(1)} l${(-d * 0.07).toFixed(1)} ${(-d * 0.09).toFixed(1)} Z`, '#f0b62a', INKT, lijn * 0.6);
+          }
+        }
+      }
+
+      // Het medaillon midden op de kant.
+      b.vorm(`M${(L / 2 - d * 0.5).toFixed(1)} ${(d * 0.5).toFixed(1)} a${(d * 0.5).toFixed(1)} ${(d * 0.36).toFixed(1)} 0 1 0 ${(d * 1).toFixed(1)} 0 a${(d * 0.5).toFixed(1)} ${(d * 0.36).toFixed(1)} 0 1 0 ${(-d).toFixed(1)} 0 Z`, '#f0b62a', INKT, lijn);
+      b.vorm(`M${(L / 2 - d * 0.37).toFixed(1)} ${(d * 0.5).toFixed(1)} a${(d * 0.37).toFixed(1)} ${(d * 0.25).toFixed(1)} 0 1 0 ${(d * 0.74).toFixed(1)} 0 a${(d * 0.37).toFixed(1)} ${(d * 0.25).toFixed(1)} 0 1 0 ${(-d * 0.74).toFixed(1)} 0 Z`, '#3b82d9', INKT, lijn * 0.7);
+      b.streek(`M${(L / 2 - d * 0.3).toFixed(1)} ${(d * 0.36).toFixed(1)} q${(d * 0.3).toFixed(1)} ${(-d * 0.1).toFixed(1)} ${(d * 0.6).toFixed(1)} 0`, '#fff2b8', lijn * 0.9, 0.7);
+      const hart = b.rechtop(L / 2, d * 0.52);
+      hart.vorm(hartpad(d * 0.17), '#ec6a9c', INKT, lijn * 0.7);
+      hart.stip(-d * 0.07, -d * 0.06, d * 0.035, '#ffffff', 0.85);
+
+      // De hoekblokken, aan beide uiteinden: de volgende kant tekent er zijn
+      // eigen blok overheen, zodat zijn stroken het blok niet half bedekken.
+      for (const x0 of [0, L - d]) {
+        b.vorm(`M${(x0 + lijn / 2).toFixed(1)} ${(lijn / 2).toFixed(1)} h${(d - lijn).toFixed(1)} v${(d - lijn).toFixed(1)} h${(lijn - d).toFixed(1)} Z`, '#ec6a9c', INKT, lijn);
+        b.vorm(`M${(x0 + d * 0.16).toFixed(1)} ${(d * 0.16).toFixed(1)} h${(d * 0.68).toFixed(1)} v${(d * 0.68).toFixed(1)} h${(-d * 0.68).toFixed(1)} Z`, '#f0b62a', INKT, lijn * 0.7);
+        b.streek(`M${(x0 + d * 0.22).toFixed(1)} ${(d * 0.1).toFixed(1)} h${(d * 0.56).toFixed(1)}`, '#ffd6e8', lijn * 0.8, 0.8);
+        madelief(b, x0 + d / 2, d / 2, d * 0.25, '#ffffff', '#ec6a9c', lijn);
+      }
+    },
+  },
+
+  // Kerst: een rode lijst met een zuurstokrand naar het bord toe, en
+  // daarover een dennenslinger met ballen en lampjes. Boven ligt sneeuw en
+  // staat de ster, onder liggen de cadeautjes, in de hoeken zit een strik.
+  kerst: {
+    lijst: true, dag: true, blad: '#f2f7fb',
+    kern: '#f6f1e8', koel: '#2b1d2e', warm: '#ffffff', stap: 30,
+    gloed: '#ffd98a',
+    verf(b) {
+      const { d, L, R, K, kant } = b;
+      const s = d / 100;
+      const lijn = Math.max(1.4, 3 * s);
+      const f = (v) => v.toFixed(1);
+      strook(b, 0, d * 0.2, '#e0453a', lijn);
+      strook(b, d * 0.2, d * 0.26, '#f0b62a', lijn);
+      strook(b, d * 0.26, d * 0.84, '#eef6ff', lijn);
+      strook(b, d * 0.84, d, '#e0453a', lijn);
+
+      // De zuurstok: schuine witte banen over de rode binnenrand.
+      const y0 = d * 0.84 + lijn / 2;
+      const y1 = d - lijn / 2;
+      const hb = y1 - y0;
+      for (let x = d + hb; x < L - d - hb; x += hb * 2.4) {
+        b.vlak(`M${f(x)} ${f(y0)} h${f(hb)} l${f(-hb)} ${f(hb)} h${f(-hb)} Z`, '#ffffff', 0.95);
+      }
+
+      // De slinger: een dikke groene streng met een inktrand, en naalden
+      // die er in twee groenen uitsteken.
+      const yg = d * 0.55;
+      const golf = (x) => yg + Math.sin(x / (d * 0.9)) * d * 0.05;
+      let streng = `M${f(d * 0.6)} ${f(golf(d * 0.6))}`;
+      for (let x = d * 0.6; x <= L - d * 0.6; x += d * 0.2) streng += ` L${f(x)} ${f(golf(x))}`;
+      b.streek(streng, INKT, d * 0.34 + lijn * 2);
+      b.streek(streng, '#1f7a4a', d * 0.34);
+      for (let x = d * 0.6; x < L - d * 0.6; x += d * 0.07) {
+        const y = golf(x);
+        const a = R(Math.PI * 2, 0);
+        const lang = d * R(0.2, 0.12);
+        b.streek(`M${f(x)} ${f(y)} l${f(Math.cos(a) * lang)} ${f(Math.sin(a) * lang * 0.8)}`, K(['#2fa35f', '#145a36', '#3fbf6f']), d * 0.035);
+      }
+      b.streek(streng.replace(/L([\d.]+) ([\d.]+)/g, (m, x, y) => `L${x} ${(+y - d * 0.08).toFixed(1)}`).replace(/^M([\d.]+) ([\d.]+)/, (m, x, y) => `M${x} ${(+y - d * 0.08).toFixed(1)}`), '#6fd99a', d * 0.04, 0.5);
+
+      // Lampjes aan een draadje, in bochten over de slinger.
+      const lampen = ['#ff5d5d', '#ffd14d', '#6fe88a', '#6fc3ff', '#ff8ad4'];
+      let draad = '';
+      const boog = d * 1.1;
+      for (let x = d * 0.7; x < L - d * 0.7; x += boog) {
+        const nx = Math.min(L - d * 0.7, x + boog);
+        draad += `${draad ? '' : `M${f(x)} ${f(d * 0.36)}`} Q${f((x + nx) / 2)} ${f(d * 0.74)} ${f(nx)} ${f(d * 0.36)}`;
+      }
+      b.streek(draad, INKT, lijn * 0.5, 0.8);
+      let i = 0;
+      for (let x = d * 0.7 + boog / 4; x < L - d * 0.7; x += boog / 2, i++) {
+        const t = ((x - d * 0.7) % boog) / boog;
+        const y = d * 0.36 + (d * 0.74 - d * 0.36) * 2 * t * (1 - t) * 1.0;
+        const kl = lampen[i % lampen.length];
+        b.gloed(x, y, d * 0.09, kl, 0.7, 0);
+        b.g.append(el('ellipse', { cx: f(x), cy: f(y + d * 0.03), rx: f(d * 0.06), ry: f(d * 0.09), fill: kl, stroke: INKT, 'stroke-width': lijn * 0.5 }));
+        b.stip(x - d * 0.012, y + d * 0.01, d * 0.016, '#ffffff', 0.9);
+      }
+
+      // Ballen op de slinger, rechtop zodat het dopje boven zit.
+      const ballen = ['#e0453a', '#f0b62a', '#3b82d9', '#ec6a9c', '#8b4dff'];
+      let j = 0;
+      for (let x = d * 1.3; x < L - d * 1.1; x += d * 1.15, j++) {
+        if (Math.abs(x - L / 2) < d * 0.6 && (kant === 'boven' || kant === 'onder')) continue;
+        const o = b.rechtop(x, golf(x) + d * 0.06);
+        const r = d * 0.17;
+        o.vorm(`M${f(-r * 0.35)} ${f(-r * 1.25)} h${f(r * 0.7)} v${f(r * 0.4)} h${f(-r * 0.7)} Z`, '#f0b62a', INKT, lijn * 0.6);
+        o.g.append(el('circle', { cx: 0, cy: 0, r: f(r), fill: ballen[j % ballen.length], stroke: INKT, 'stroke-width': lijn * 0.7 }));
+        o.streek(`M${f(-r * 0.9)} ${f(r * 0.1)} q${f(r * 0.9)} ${f(r * 0.45)} ${f(r * 1.8)} 0`, '#ffffff', lijn * 0.6, 0.55);
+        o.stip(-r * 0.38, -r * 0.38, r * 0.22, '#ffffff', 0.85);
+      }
+
+      // Sneeuw op de bovenkant, over de rode buitenrand.
+      if (kant === 'boven') {
+        // Ronde kussens, geen zaagtand: met een spitse boog las het als een
+        // rood-witte kartelrand en niet als sneeuw.
+        let sn = `M0 0`;
+        for (let x = 0; x < L;) {
+          const w = d * R(0.5, 0.32);
+          const h = d * R(0.3, 0.2);
+          const nx = Math.min(L, x + w);
+          sn += ` C${f(x)} ${f(h * 1.3)} ${f(nx)} ${f(h * 1.3)} ${f(nx)} 0`;
+          x = nx;
+        }
+        sn += ' Z';
+        b.vorm(sn, '#ffffff', INKT, lijn * 0.8);
+        b.streek(`M${f(d * 0.3)} ${f(d * 0.06)} H${f(L - d * 0.3)}`, '#cfe6ff', d * 0.04, 0.8);
+      }
+
+      // Midden boven de ster, midden onder twee cadeautjes.
+      if (kant === 'boven') {
+        const o = b.rechtop(L / 2, d * 0.52);
+        o.gloed(0, 0, d * 0.3, '#ffd98a', 0.6, 0);
+        o.vorm(sterpad(d * 0.36), '#f0b62a', INKT, lijn);
+        o.vorm(sterpad(d * 0.18), '#ffe08a', 'none', 0);
+      }
+      if (kant === 'onder') {
+        for (const [dx, br, kl, lint] of [[-0.34, 0.56, '#3b82d9', '#f0b62a'], [0.32, 0.46, '#ec6a9c', '#ffffff']]) {
+          const o = b.rechtop(L / 2 + dx * d, d * 0.24);
+          const w = br * d;
+          o.vorm(`M${f(-w / 2)} ${f(-w * 0.85)} h${f(w)} v${f(w * 0.85)} h${f(-w)} Z`, kl, INKT, lijn * 0.8);
+          o.vlak(`M${f(-w * 0.08)} ${f(-w * 0.85)} h${f(w * 0.16)} v${f(w * 0.85)} h${f(-w * 0.16)} Z`, lint);
+          o.vorm(`M0 ${f(-w * 0.85)} q${f(-w * 0.4)} ${f(-w * 0.35)} ${f(-w * 0.3)} 0 Z M0 ${f(-w * 0.85)} q${f(w * 0.4)} ${f(-w * 0.35)} ${f(w * 0.3)} 0 Z`, lint, INKT, lijn * 0.5);
+        }
+      }
+
+      // De hoeken: rood blok, gouden rand, en een strik.
+      for (const x0 of [0, L - d]) {
+        b.vorm(`M${f(x0 + lijn / 2)} ${f(lijn / 2)} h${f(d - lijn)} v${f(d - lijn)} h${f(lijn - d)} Z`, '#1f7a4a', INKT, lijn);
+        b.vorm(`M${f(x0 + d * 0.14)} ${f(d * 0.14)} h${f(d * 0.72)} v${f(d * 0.72)} h${f(-d * 0.72)} Z`, '#e0453a', INKT, lijn * 0.7);
+        const o = b.rechtop(x0 + d / 2, d / 2);
+        const r = d * 0.2;
+        o.vorm(`M0 0 C${f(-r * 1.6)} ${f(-r * 1.3)} ${f(-r * 1.9)} ${f(r * 0.6)} 0 0 Z`, '#ffffff', INKT, lijn * 0.6);
+        o.vorm(`M0 0 C${f(r * 1.6)} ${f(-r * 1.3)} ${f(r * 1.9)} ${f(r * 0.6)} 0 0 Z`, '#ffffff', INKT, lijn * 0.6);
+        o.vorm(`M0 0 l${f(-r * 0.7)} ${f(r * 1.4)} l${f(r * 0.35)} ${f(-r * 0.1)} Z M0 0 l${f(r * 0.7)} ${f(r * 1.4)} l${f(-r * 0.35)} ${f(-r * 0.1)} Z`, '#ffffff', INKT, lijn * 0.6);
+        o.g.append(el('circle', { cx: 0, cy: 0, r: f(r * 0.32), fill: '#f0b62a', stroke: INKT, 'stroke-width': lijn * 0.6 }));
+      }
+    },
+  },
+};
+
+// De nachtranden blijven bewaard: elke wereld zonder geschilderde lijst
+// houdt de zijne, en vergelijk.html kan oud naast nieuw zetten.
+export { NACHTRANDEN };
+export const RANDSTIJLEN = { ...NACHTRANDEN, ...LIJSTEN };
+
+// Geen wereld herkend? Dan het landhuis.
 const STANDAARD = RANDSTIJLEN.landhuis;
+
+// Het blad onder het bord, waar de rij- en kolomletters op staan. Bij de
+// nacht is dat de donkere kleur van de wereld; in een gelakte lijst werd
+// het een bruine sleuf tussen lijst en vloer, met de letters er bruin op
+// bruin in - onleesbaar. Een lijst brengt daarom zijn eigen lichte blad mee.
+export const bladVan = (wereld) => RANDSTIJLEN[wereld]?.blad ?? null;
 
 export const RANDWERELDEN = Object.keys(RANDSTIJLEN);
 
@@ -3301,7 +3575,7 @@ export function tekenBordrand(svg, { wereld, x0 = 0, y0 = 0, breedte, hoogte, di
   };
   const binnenB = breedte - dikte * 2;
   const binnenH = hoogte - dikte * 2;
-  const amp = Math.min(6.5, dikte * 0.11);
+  const amp = s.lijst ? 0 : Math.min(6.5, dikte * 0.11);
   const zijden = [
     golf(binnenB, amp, `${wereld}-n`),
     golf(binnenH, amp, `${wereld}-o`),
@@ -3385,7 +3659,8 @@ export function tekenBordrand(svg, { wereld, x0 = 0, y0 = 0, breedte, hoogte, di
 // woud, de hoed staat boven op de academie, de hand komt uit de catacomben.
 export function tekenBordhangers(svg, { wereld, x0 = 0, y0 = 0, breedte, hoogte, dikte }) {
   const s = RANDSTIJLEN[wereld] ?? STANDAARD;
-  if (!s.gloed) return;
+  // Een geschilderde lijst schijnt niet: hij is daglicht, geen lamp.
+  if (!s.gloed || s.lijst) return;
 
   const schijn = el('g', { class: 'bordschijn', 'pointer-events': 'none' });
   const id = zorgVoorGloed(s.gloed);

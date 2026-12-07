@@ -10,7 +10,7 @@
 
 import { tekenIcoon } from './icons.js';
 import { tekenGeschilderd, meng, zetWereldstof } from './geschilderd.js';
-import { tekenBordrand, tekenBordhangers } from './bordrand.js';
+import { tekenBordrand, tekenBordhangers, bladVan } from './bordrand.js';
 import { GESCHILDERD } from './meubelkunst-geschilderd.js';
 import { tekenPersoon, tekenMerk, slachtofferElement } from './personenkunst-geschilderd.js';
 import { icoonVan } from '../content/iconen.js';
@@ -222,6 +222,8 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   svg.append(el('rect', {
     x: LUCHT_ZIJ, y: LUCHT_BOVEN, width: bordB, height: bordH,
     rx: 12, class: 'bordblad',
+    // Alleen met lijst: zonder lijst blijft het smalle kader van de wereld.
+    style: metRand && bladVan(puzzle.world?.id) ? `--blad: ${bladVan(puzzle.world?.id)}` : null,
   }));
 
   if (metRand) {
