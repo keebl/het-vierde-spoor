@@ -1,6 +1,6 @@
 # Spec: lively base furniture (trial of ten) and honest zoo and Regenstad pieces
 
-Status: draft, waiting for Guus
+Status: approved (Guus, 2026-12-07: "akkoord"); trial built, waiting for her verdict
 Date: 2026-12-06
 
 ## Goal
