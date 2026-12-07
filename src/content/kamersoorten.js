@@ -744,11 +744,26 @@ export const VLOER_VAN_PLEK = {
 // is. Een wereld die hier niet in staat krijgt gewoon het materiaal dat bij
 // de tekening hoort - dat klopt voor een landhuis, een detectiveverhaal en
 // een kerstavond, want die spelen zich alle drie in een huis af.
+//
+// De geverfde stoffen van specs/lively-furniture.md (lakmint, berk, ...).
+// Waar hout staal wordt, wordt lak gegoten kunststof en berk staal: een
+// mintgroene houten kast op het station is dezelfde fout als een houten ton.
+// Waar hout met opzet donker wordt (grafkelder, Halloween), wordt lak dat ook.
+const LAK_WORDT_KUNSTSTOF = {
+  berk: 'metaal', lakmint: 'kunststofblauw', lakblauw: 'kunststofblauw', lakgeel: 'kunststof',
+  lakroze: 'kunststofroze', lakrood: 'kunststofroze', lakpastel: 'kunststofwit',
+  stofmosterd: 'stofblauw', stofroze: 'stofblauw', leer: 'stofblauw',
+};
+const LAK_WORDT_DONKER = {
+  berk: 'houtdonker', lakmint: 'houtdonker', lakblauw: 'houtdonker', lakgeel: 'koper',
+  lakroze: 'houtrood', lakrood: 'houtrood',
+};
 export const WERELDSTOF = {
   station: {
     hout: 'metaal', houtdonker: 'donker', houtrood: 'koper',
     steen: 'metaal', steenkoel: 'donker', touw: 'metaal',
     stof: 'stofblauw', goud: 'metaal',
+    ...LAK_WORDT_KUNSTSTOF,
   },
   woud: {
     metaal: 'steenkoel', donker: 'houtdonker', steen: 'steenkoel',
@@ -757,9 +772,11 @@ export const WERELDSTOF = {
   catacomben: {
     hout: 'houtdonker', houtrood: 'steen', papier: 'steen',
     stof: 'steenkoel', glas: 'steenkoel',
+    ...LAK_WORDT_DONKER, lakpastel: 'steen', stofmosterd: 'steenkoel', stofroze: 'steenkoel', leer: 'steenkoel',
   },
   halloween: {
     hout: 'houtdonker', stof: 'stofgroen', goud: 'koper',
+    ...LAK_WORDT_DONKER, stofmosterd: 'stofgroen', stofroze: 'stofgroen', leer: 'houtrood',
   },
   academie: {
     houtrood: 'houtdonker', stof: 'stofblauw', metaal: 'koper',
@@ -770,6 +787,7 @@ export const WERELDSTOF = {
   ziekenhuis: {
     hout: 'metaal', houtdonker: 'donker', houtrood: 'metaal',
     steen: 'papier', goud: 'metaal', touw: 'metaal',
+    ...LAK_WORDT_KUNSTSTOF, lakmint: 'kunststofwit', lakroze: 'kunststofwit', lakrood: 'kunststofwit',
   },
   // Een school heeft wel hout, maar geen mahonie en geen verguldsel.
   school: { houtrood: 'hout', goud: 'metaal', steen: 'steenkoel' },
@@ -777,7 +795,7 @@ export const WERELDSTOF = {
   kantoor: { houtrood: 'houtdonker', goud: 'metaal', steen: 'steenkoel' },
   // Een zwembad is kunststof en roestvrij staal. Hout rot er weg, en dat
   // zie je: een eikenhouten vat naast een glijbaan klopt niet.
-  zwembad: { hout: 'metaal', houtdonker: 'donker', houtrood: 'stofblauw', goud: 'metaal' },
+  zwembad: { hout: 'metaal', houtdonker: 'donker', houtrood: 'stofblauw', goud: 'metaal', ...LAK_WORDT_KUNSTSTOF },
   // Een dierentuin mag juist wél hout hebben - hekken, stallen, bakken -
   // dus die staat hier met opzet niet in.
   // Het schip is staal en gegoten plastic. Wat in de basisset rood hout is,
@@ -786,6 +804,7 @@ export const WERELDSTOF = {
     hout: 'metaal', houtdonker: 'donker', houtrood: 'kunststofroze',
     steen: 'metaal', steenkoel: 'donker', touw: 'metaal', koper: 'metaal',
     stof: 'stofblauw', goud: 'metaal', papier: 'kunststofwit',
+    ...LAK_WORDT_KUNSTSTOF,
   },
   // Een stad van nu: donker fineer en staal, niets dat glimt als goud.
   stad: { houtrood: 'houtdonker', goud: 'metaal', steen: 'steenkoel' },
@@ -947,13 +966,17 @@ export const WERELDMEUBELS = {
   noir: {
     anders: {
       // de regenachtige binnenplaats is een binnenplaats, geen boerenerf
-      'de houtstapel': ['de stapel pallets'],
+      // Op 2026-12-06 bleken twee namen hier niet te kloppen met hun tekening
+      // (specs/lively-furniture.md): "de stapel pallets" was een stapel
+      // boomstammen en "de etalagepop" een vogelverschrikker. Brandhout op
+      // een binnenplaats en een straatlantaarn kloppen in 1940 wel.
+      'de houtstapel': ['de stapel brandhout'],
       'de drinkbak': ['de stenen goot'],
       'de vuurplaats': ['het vuurvat'],
       'de omgevallen stam': ['de omgevallen paal'],
       'de mosrichel': ['de bank onder het afdak'],
       'de kruiwagen': ['de steekwagen'],
-      'de vogelverschrikker': ['de etalagepop'],
+      'de vogelverschrikker': ['de straatlantaarn', 'lantaarnpaal'],
     },
   },
 
@@ -1232,12 +1255,14 @@ export const WERELDMEUBELS = {
       'het serviesbuffet': ['de dienbladenkar', 'rolkar'],
       'de houtstapel': ['de stapel balen stro'],
       'de vuurplaats': ['de lantaarnpaal', 'lantaarnpaal'],
-      'de waterput': ['de waterpomp'],
+      // Een dierentuin van nu: een drinkfontein en een kunststof ton, geen
+      // waterput, eiken vat of kolenbunker (specs/lively-furniture.md).
+      'de waterput': ['de drinkfontein', 'drinkfontein'],
       'de mosrichel': ['de picknickbank', 'wachtbank'],
       'de vogelverschrikker': ['de vlaggenmast', 'vlaggenmast'],
       'het wijnrek': ['het hooirek', 'hooirek'],
-      'het eikenhouten vat': ['het watervat'],
-      'de kolenbunker': ['de voederkist'],
+      'het eikenhouten vat': ['het watervat', 'drum'],
+      'de kolenbunker': ['de voedercontainer', 'afvalcontainer'],
       'de werktafel': ['de verzorgingstafel'],
       'de touwhaspel': ['de slanghaspel'],
       'de boekenkast': ['het souvenirrek'],
@@ -1258,7 +1283,7 @@ export const WERELDMEUBELS = {
       'de kaartentafel': ['de uitstaltafel'],
       'de kweekbak': ['de behandelbank', 'ziekenhuisbed'],
       'het kruidenkabinet': ['het medicijnkabinet'],
-      'de distilleerketel': ['de sterilisator'],
+      'de distilleerketel': ['de sterilisator', 'autoclaaf'],
       'de weegschaal': ['de dierenweegschaal'],
       'de kolvenrij': ['de monsterplank'],
       'de oppotbak': ['de potgrondzak'],
