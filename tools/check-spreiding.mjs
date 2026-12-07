@@ -22,6 +22,9 @@
 //      tweede snoeironde met een werkbudget, dus daar is het geen belofte.)
 //      Een review op #15 vond een terugval die een niet-afgeronde poging kon
 //      kiezen; deze regel had dat gevangen.
+//  13. vanaf niveau drie raken genoeg verdachten in het spoor van de
+//      menselijke solver iets kwijt door een aanwijzing over twee mensen
+//      (koppel.min in BOUW; specs/engine-extension.md, criterium C-a).
 //
 // Over de kamerzaken van de bibliotheek en keur-0..9 op niveau 1-5 plus
 // keur-0..2 op niveau 6. Eerst de weigerkant: per regel een met de hand
@@ -32,10 +35,10 @@ import { CATALOG, catalogSettings } from '../src/content/catalog.js';
 import { buildPuzzle, wereldVoorSeed } from '../src/puzzle.js';
 import { aanwijzingenPerPersoon } from '../src/aanwijzingen.js';
 import {
-  extraAanwijzing, maxPerSoort, vakjesOver, isEigen, overStuk, opIets, isOf, bandMis,
+  extraAanwijzing, maxPerSoort, vakjesOver, isEigen, overStuk, opIets, isOf, bandMis, koppelTelling,
 } from '../src/engine/generate-rooms.js';
-import { redeneer } from '../src/engine/redeneer.js';
-import { telPlaatsingen, graad } from '../src/engine/rooms.js';
+import { redeneer, isKoppel } from '../src/engine/redeneer.js';
+import { telPlaatsingen, graad, personenIn } from '../src/engine/rooms.js';
 import { kamerParams } from '../src/engine/difficulty.js';
 import { makeRng } from '../src/engine/rng.js';
 import { zinVoor } from '../src/content/rooms-text.js';
@@ -61,18 +64,25 @@ export function keur(p, { hint = null, uniek = true } = {}) {
       fouten.push(`regel 3: ${p.personen[i]} heeft ${lijst.length} aanwijzingen (max ${plafond})`);
     }
   });
+  const koppel = params.bouw?.koppel ?? params.koppel;
   if (sjabloon) {
     // Regel 9: elke verdachte precies één eigen aanwijzing (criterium 9).
+    // Vanaf niveau drie (fase C, deel 1, criterium C-d) mag een verdachte
+    // ook géén eigen aanwijzing hebben, als hij in een koppeling staat: hij
+    // komt dan via een ander op zijn plek. Hooguit één eigen blijft.
     const eigen = ruw.filter(isEigen);
     p.personen.forEach((_, i) => {
       if (i === p.slachtofferIdx) return;
       const aantal = eigen.filter((c) => c.p === i).length;
-      if (aantal !== 1) fouten.push(`regel 9: ${p.personen[i]} heeft ${aantal} eigen aanwijzingen`);
+      const gekoppeld = koppel && ruw.some((c) => isKoppel(c) && personenIn(c).concat(c.ref ?? []).includes(i));
+      if (aantal > 1 || (aantal === 0 && !gekoppeld)) fouten.push(`regel 9: ${p.personen[i]} heeft ${aantal} eigen aanwijzingen`);
     });
-    // Regel 10: relationeel en algemeen samen hooguit ceil(personen / 3).
+    // Regel 10: relationeel en algemeen samen hooguit ceil(personen / 3),
+    // plus de koppelingen van het niveau.
     const samen = ruw.length - eigen.length;
-    const max = Math.ceil(p.personen.length / 3);
+    const max = Math.ceil(p.personen.length / 3) + (koppel ? Math.ceil(koppel.deel * (p.personen.length - 1)) + (koppel.extra ?? 0) : 0);
     if (samen > max) fouten.push(`regel 10: ${samen} aanwijzingen over twee of iedereen (max ${max})`);
+
     // Regel 11: minstens de helft over iets op het bord; vanaf niveau drie
     // een stuk om op te zitten en een "of" (criterium 11 van beide specs).
     if (eigen.filter(overStuk).length * 2 < eigen.length) fouten.push(`regel 11: ${eigen.filter(overStuk).length} van ${eigen.length} eigen aanwijzingen over het bord`);
@@ -83,6 +93,14 @@ export function keur(p, { hint = null, uniek = true } = {}) {
       const mis = bandMis(redeneer(p._rooster, ruw), params.bouw.band);
       if (mis) fouten.push(`regel 12: buiten de band van niveau ${p.niveau} (mis ${mis.toFixed(2)})`);
     }
+  }
+
+  // Regel 13 (criterium C-a): genoeg verdachten raken in het spoor iets
+  // kwijt door een aanwijzing over twee mensen, voordat ze staan. Anders
+  // is het een invuloefening (de dochter, via Guus, 2026-12-06).
+  if (koppel && uniek) {
+    const aantal = koppelTelling(redeneer(p._rooster, ruw), ruw, p._rooster.n, p.slachtofferIdx);
+    if (aantal < koppel.min) fouten.push(`regel 13: ${aantal} verdachten via een koppeling (min ${koppel.min})`);
   }
 
   const perSoort = new Map();
@@ -116,6 +134,8 @@ export function keur(p, { hint = null, uniek = true } = {}) {
       // Een eigen aanwijzing hoort er ook als hij niets toevoegt: iedereen
       // krijgt er één (criterium 9).
       if (sjabloon && isEigen(c)) return;
+      // Net zo een koppeling: die is de aanwijzing van wie geen eigen heeft.
+      if (koppel && isKoppel(c)) return;
       if (graad(p._rooster, ruw.filter((_, j) => j !== i)).opgelost) {
         fouten.push(`regel 8: ${c.soort}${c.p != null ? ` over ${p.personen[c.p]}` : ''} is overbodig`);
       }
@@ -208,6 +228,21 @@ function tweeVakjes() {
     const uit = keur(metAanwijzingen(p, ruw), { uniek: false });
     if (!uit.some((f) => f.startsWith(regel))) fout('weigerkant', `${wat} viel niet om op ${regel} (${uit.join('; ') || 'geen fout'})`);
   }
+  // Regel 13 en de nieuwe regel 9: een niveau-3-bord zonder koppelingen.
+  // Elke verdachte krijgt dan zijn plek uit zijn eigen zin: precies de
+  // invuloefening die de regel moet weren. En een verdachte die in geen
+  // enkele aanwijzing staat, valt op regel 9.
+  {
+    const p3 = bouw(3, 'weiger-0');
+    const zonder = p3._ruwe.filter((c) => !isKoppel(c));
+    const r = p3._rooster;
+    const eigen = p3.personen.flatMap((_, i) => (i === p3.slachtofferIdx || zonder.some((c) => c.p === i) ? [] : [{ soort: 'kamer', p: i, kamerIdx: r.kamerVan[p3.oplossing[i]], ja: true }]));
+    const uit = keur(metAanwijzingen(p3, [...zonder, ...eigen]), { uniek: true });
+    if (!uit.some((f) => f.startsWith('regel 13'))) fout('weigerkant', `een bord zonder koppelingen viel niet om op regel 13 (${uit.join('; ') || 'geen fout'})`);
+    const uit9 = keur(metAanwijzingen(p3, zonder), { uniek: false });
+    if (!uit9.some((f) => f.startsWith('regel 9'))) fout('weigerkant', `een verdachte zonder aanwijzing viel niet om op regel 9 (${uit9.join('; ') || 'geen fout'})`);
+  }
+
   // Regel 2: een hint over een kamer moet omvallen.
   if (!keur(metAanwijzingen(p2, [{ soort: 'opRij', p: v2, m: meubel }]), { hint: { soort: 'kamer', p: v2 }, uniek: false })
     .some((f) => f.startsWith('regel 2'))) {
