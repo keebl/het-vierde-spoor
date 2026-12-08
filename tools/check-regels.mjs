@@ -167,8 +167,8 @@ function keurKamer(p, waar) {
       const ks = st.cellen.map((c) => kolVan(n, c));
       const h = Math.max(...rs) - Math.min(...rs) + 1;
       const b = Math.max(...ks) - Math.min(...ks) + 1;
-      eis('een kleed is een rechthoek van twee tot zes vakjes in één kamer',
-        st.type === 'kleed' && h * b === st.cellen.length && st.cellen.length <= 6
+      eis('een kleed is een rechthoek van twee tot negen vakjes in één kamer',
+        st.type === 'kleed' && h * b === st.cellen.length && st.cellen.length <= 9
         && st.cellen.every((c) => kamerVan[c] === kamerVan[st.cellen[0]]), waar, p.meubelNamen[meubelOp[st.cellen[0]]]);
       // Het dessin volgt uit de maat (specs/rug-variety.md): hetzelfde kleed
       // is op elk bord even groot.

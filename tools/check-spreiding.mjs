@@ -43,7 +43,7 @@ import {
   extraAanwijzing, maxPerSoort, vakjesOver, isEigen, overStuk, opIets, isOf, bandMis, koppelTelling,
 } from '../src/engine/generate-rooms.js';
 import { redeneer, isKoppel } from '../src/engine/redeneer.js';
-import { telPlaatsingen, graad, personenIn } from '../src/engine/rooms.js';
+import { telPlaatsingen, graad, personenIn, AANVUL_RUIMTE } from '../src/engine/rooms.js';
 import { kamerParams } from '../src/engine/difficulty.js';
 import { makeRng } from '../src/engine/rng.js';
 import { zinVoor } from '../src/content/rooms-text.js';
@@ -64,7 +64,10 @@ export function teVaak(p) {
   const uit = [];
   for (const [ic, aantal] of tel) {
     const type = REKWISIETTYPEN[TYPE_VAN_TEKENING[ic]];
-    const max = !type ? 3 : type.kleed ? 1 : MAX_OP_BORD[ic] ?? 1;
+    // Wat vaker mag, mag AANVUL_RUIMTE boven zijn maximum als de motor
+    // anders de helft van de kamers zonder zitplaats laat (vulZitplaatsenAan).
+    const plafond = !type ? 3 : type.kleed ? 1 : MAX_OP_BORD[ic] ?? 1;
+    const max = type && !type.kleed && plafond > 1 ? plafond + AANVUL_RUIMTE : plafond;
     if (aantal > max) uit.push(`regel 14: ${ic} staat ${aantal} keer op het bord (max ${max})`);
   }
   return uit;

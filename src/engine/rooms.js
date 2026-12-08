@@ -386,7 +386,7 @@ export function tekenPlaatsing(rooster, rng) {
 // verandert niet: heeftPlaatsing blijft waar.
 export const HOUDINGEN = ['zit', 'lig', 'sta', 'rijd'];
 
-// Kleden: een rechthoek van twee tot zes vakjes, helemaal binnen één kamer.
+// Kleden: een rechthoek van twee tot zes vakjes (vanaf zeven bij zeven ook het ronde kleed van drie bij drie), helemaal binnen één kamer.
 const KLEEDMATEN = [[2, 3], [3, 2], [2, 2], [1, 3], [3, 1], [1, 2], [2, 1]];
 
 // Met het ronde kleed van drie bij drie erbij (specs/believable-rooms.md).
@@ -487,6 +487,49 @@ function zetRijk(rooster, inrichting, rng, bezet, [lo, hi]) {
       for (const i of cellen) { meubelOp[i] = m; bezet[i] = true; }
       stukken.push({ houding: o.houding, type: o.type, sleutel: o.sleutel, cellen });
       teller.set(o.sleutel, (teller.get(o.sleutel) ?? 0) + 1);
+    }
+  }
+  vulZitplaatsenAan(rooster, inrichting, bezet, teller);
+}
+
+// In minstens de helft van de kamers iets om op te zitten, liggen of staan
+// (twee stukken vanaf negen bij negen, één daaronder). De maxima per stuk
+// maakten dat in een bos of op een station soms zes van de elf kamers leeg
+// bleven: de krukken waren op, en een kruiwagen is een blok (de veegronde,
+// 2026-12-08). Dit vult alleen aan waar het bord die regel anders mist, met
+// een eigen rng, zodat een bord dat hem al haalt precies hetzelfde blijft.
+export const AANVUL_RUIMTE = 2;
+function vulZitplaatsenAan(rooster, inrichting, bezet, teller) {
+  const { n, kamerVan, kamers, vrij, meubelOp, stukken } = rooster;
+  const drempel = n >= 9 ? 2 : 1;
+  const telling = new Array(kamers).fill(0);
+  for (const st of stukken) if (st.houding !== 'blok' && kamerVan[st.cellen[0]] >= 0) telling[kamerVan[st.cellen[0]]]++;
+  const genoeg = () => telling.filter((x) => x >= drempel).length * 2 >= kamers;
+  if (genoeg()) return;
+  const rng = makeRng(`aanvul:${n}:${kamerVan.join(',')}:${stukken.map((s) => s.sleutel).join(',')}`);
+  // De kamers die het dichtst bij de drempel zitten eerst: daar is één stuk
+  // genoeg.
+  const volgorde = [...Array(kamers).keys()].filter((k) => telling[k] < drempel)
+    .sort((a, b) => telling[b] - telling[a] || a - b);
+  for (const k of volgorde) {
+    if (genoeg()) return;
+    const opties = rng.shuffle((inrichting.aanbod?.[k] ?? []).filter((o) => o.houding !== 'blok' && !o.kleed));
+    while (telling[k] < drempel) {
+      const hier = (o) => stukken.filter((s) => s.sleutel === o.sleutel && kamerVan[s.cellen[0]] === k).length;
+      // Eerst binnen het maximum; is dat op, dan mag wat vaker mag er
+      // AANVUL_RUIMTE boven (vijf strobalen in een bos van elf open plekken
+      // is een bos, twintig krukken in één kamer was het probleem).
+      const past = (x, extra) => (teller.get(x.sleutel) ?? 0) < (x.max ?? 1) + ((x.max ?? 1) > 1 ? extra : 0) && hier(x) < 2;
+      const o = opties.find((x) => past(x, 0)) ?? opties.find((x) => past(x, AANVUL_RUIMTE));
+      const los = [];
+      for (let i = 0; i < n * n; i++) if (kamerVan[i] === k && vrij[i] && !bezet[i]) los.push(i);
+      if (!o || los.length < 2) break;
+      const cel = rng.pick(los);
+      const m = stukken.length;
+      meubelOp[cel] = m; bezet[cel] = true;
+      stukken.push({ houding: o.houding, type: o.type, sleutel: o.sleutel, cellen: [cel] });
+      teller.set(o.sleutel, (teller.get(o.sleutel) ?? 0) + 1);
+      telling[k]++;
     }
   }
 }
