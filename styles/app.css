@@ -1593,8 +1593,8 @@ table.latin td.cell { width: 78px; height: 46px; }
 
 /* het palet met verdachten
    Twee rijen: de namen boven, de standen eronder. Op een smal scherm
-   plakken de namen weer, met het kastje aanwijzingen eronder, maar de
-   standen niet meer (zie .palet-plak). */
+   plakken de namen, het kastje aanwijzingen en de standen samen (zie
+   .palet-plak). */
 /* 2026-11-10: niet meer plakkend. De balk lag bij het scrollen over het bord
    heen, en dat bleef de klacht ook nadat hij lager was gemaakt. Wat nu
    plakt, plakt per schermbreedte: op een smal scherm de namen met het
@@ -1834,8 +1834,9 @@ table.latin td.cell { width: 78px; height: 46px; }
 
 /* Op een smal scherm plakken de namen en het kastje bovenaan terwijl je
    langs het bord scrolt, zodat je de zin over iemand leest en hem
-   tegelijk neerzet (specs/clues-on-phone.md). De standen plakken niet mee:
-   in 2026-11-10 plakte de hele balk, en die lag te dik over het bord.
+   tegelijk neerzet (specs/clues-on-phone.md). Sinds 2026-12-08 plakken de
+   standen mee: bleven ze achter, dan gleed het kastje over Neerzetten en
+   Schetsen heen.
    Daarom wordt .palet hier een doorgeefluik (display: contents): namen
    met kastje en de standen zijn dan elk een eigen rij van .boards, en
    alleen de eerste plakt - binnen .boards, dus hij laat los als het bord en
@@ -1856,9 +1857,6 @@ table.latin td.cell { width: 78px; height: 46px; }
     background: var(--bg);
     border-bottom: 1px solid var(--line-soft);
   }
-  /* Tussen de rijen van .boards zit 32; de standen hoorden met 8 onder de
-     namen, zoals toen ze nog in hetzelfde blok stonden. */
-  .palet-bediening { margin-top: calc(var(--s2) - var(--s6)); }
   /* Altijd even hoog, ook bij een naam met één zin. Groeide het kastje mee,
      dan schoof het bord eronder bij elke andere naam een paar regels op, en
      tikte je naast het vakje dat je bedoelde. */
