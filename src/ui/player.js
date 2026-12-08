@@ -965,10 +965,11 @@ function boardNodes(puzzle, state, onCell, toonMeubel, actions, knopVoorAanwijzi
 // het bord scrolt (zie .palet-plak in app.css). Op een breed scherm staat
 // het kastje er niet: daar staat de hele lijst al naast het bord.
 //
-// Alleen de namen en het kastje plakken, de standen niet. In 2026-11-10
-// plakte de hele balk, standen erbij, en dan lag hij te dik over het bord;
-// daarna plakte hij helemaal niet meer, wat dit commentaar lang bleef
-// beweren.
+// Namen, kastje en standen plakken samen. In 2026-11-10 plakte de hele
+// balk en lag hij te dik over het bord; daarna plakten alleen namen en
+// kastje, en dan gleed het kastje over de standen heen (Guus, 2026-12-08,
+// op een schermafdruk: "de pagina moet meeschuiven"). Een halve knop onder
+// een zin is erger dan één rij bord minder.
 //
 // Twee rijen, niet één. Uitsluiten en Schetsen stonden achter de laatste
 // verdachte aan, en op een bord met zestien namen betekende dat: eerst
@@ -1005,9 +1006,11 @@ function personenPalet(puzzle, state, onCell, knopVoorAanwijzing, terug) {
   // uit als een dun haakje dat je op een telefoon niet als pijl herkende.
   terugKnop.firstChild.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
   terugKnop.addEventListener('click', terug);
+  // De standen plakken mee, onder het kastje (Guus, 2026-12-08). Bleven ze
+  // achter, dan schoof het plakkende kastje er bij het scrollen overheen en
+  // zag je Neerzetten en Schetsen half onder de zin verdwijnen.
   balk.append(
-    el('div', { class: 'palet-plak' }, [namen, kastje]),
-    el('div', { class: 'palet-bediening' }, [standen, terugKnop]),
+    el('div', { class: 'palet-plak' }, [namen, kastje, el('div', { class: 'palet-bediening' }, [standen, terugKnop])]),
   );
   puzzle.personen.forEach((naam, i) => {
     const geplaatst = state.plaats[i] != null;
