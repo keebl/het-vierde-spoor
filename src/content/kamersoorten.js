@@ -1252,12 +1252,12 @@ export const WERELDMEUBELS = {
       'de reddingsboei', 'de peilpaal',
     ],
     anders: {
-      'het fornuis': ['de grill'],
-      'de koelkast': ['de ijsvitrine'],
+      'het fornuis': ['de grill', 'barbecue'],
+      'de koelkast': ['de ijsvitrine', 'ijsvitrine'],
       'het aanrecht': ['de uitgiftebalie', 'balie'],
       'de spinde': ['de drankautomaat', 'automaat'],
       'het serviesbuffet': ['de dienbladenkar', 'rolkar'],
-      'de houtstapel': ['de stapel balen stro'],
+      'de houtstapel': ['de stapel balen stro', 'balenstapel'],
       'de vuurplaats': ['de lantaarnpaal', 'lantaarnpaal'],
       // Een dierentuin van nu: een drinkfontein en een kunststof ton, geen
       // waterput, eiken vat of kolenbunker (specs/lively-furniture.md).

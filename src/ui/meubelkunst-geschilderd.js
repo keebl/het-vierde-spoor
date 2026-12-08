@@ -21,6 +21,7 @@ import {
 import { REKWISIETKUNST_1 } from './rekwisietkunst-1.js';
 import { REKWISIETKUNST_2 } from './rekwisietkunst-2.js';
 import { REKWISIETKUNST_3 } from './rekwisietkunst-3.js';
+import { REKWISIETKUNST_4 } from './rekwisietkunst-4.js';
 
 // Drie schrijfwijzen, zodat de lijsten hieronder te lezen blijven als een
 // opsomming van onderdelen en niet als een hoop accolades.
@@ -3304,4 +3305,4 @@ export const GESCHILDERD = {
 
 // De zit-, lig- en staanstukken van specs/believable-rooms.md, in eigen
 // bestanden zodat deze lijst leesbaar blijft.
-Object.assign(GESCHILDERD, REKWISIETKUNST_1, REKWISIETKUNST_2, REKWISIETKUNST_3);
+Object.assign(GESCHILDERD, REKWISIETKUNST_1, REKWISIETKUNST_2, REKWISIETKUNST_3, REKWISIETKUNST_4);

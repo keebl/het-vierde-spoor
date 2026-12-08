@@ -318,8 +318,9 @@ standing guidance rather than state moved to `CLAUDE.md`.
    rugs and props, and the 17 board frames are redrawn; the frames are painted frames
    (`LIJSTEN` in `src/ui/bordrand.js`), the old night frames stay as `NACHTRANDEN`. The
    old ten furniture drawings stay in `src/ui/meubelkunst-1930.js` for `vergelijk.html`.
-   Goes live only on Guus's word. Still lying: in `dierentuin` "de stapel balen stro" is
-   a log pile, "de grill"/"de ijsvitrine" are the stove and fridge.
+   Goes live only on Guus's word. The three lying `dierentuin` names are fixed (2026-12-08):
+   "de grill" uses the barbecue drawing, "de ijsvitrine" and "de stapel balen stro" have
+   their own drawings in `src/ui/rekwisietkunst-4.js`.
 6. **Error monitoring with Sentry** (owner's choice, 2026-11-14). Owner, in the Sentry
    console: create a project on the free Developer plan, platform "Browser JavaScript",
    name `reconstructie`, and set Settings → Security & Privacy → "Data Scrubber" and
