@@ -12,7 +12,7 @@ standing guidance rather than state moved to `CLAUDE.md`.
 - 2026-12-08: **believable rooms built** (`specs/believable-rooms.md`; Guus: "een kamer met 20
   krukjes is een beetje ongeloofwaardig", plus non-square rooms). From 7×7 up a "rich"
   furnishing: a cap per piece per board (`MAX_OP_BORD`), one rug per size, a round 3×3 rug,
-  and 25 new painted pieces (`src/ui/rekwisietkunst-1..3.js`: kitchen chair, sofa, rocking
+  and 28 new painted pieces (`src/ui/rekwisietkunst-1..3.js`: kitchen chair, sofa, rocking
   chair, pouf, bunk bed, garden bench, straw bale, gym ball, …, plus pillar, stairwell, tree,
   bush, boulder). Unnamed blocks now take the drawing least used on the board, with pillars,
   a stairwell and trees as fixed obstacles (`ARCHITECTUUR_VAN`). From 9×9 up about two thirds

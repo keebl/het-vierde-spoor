@@ -19,7 +19,7 @@ day the changelog was introduced; everything before that is in git history only.
 
 ### Changed
 - Room boards from level 3 up look like real houses: no piece stands on a board more often
-  than a real room would have it (no more twenty stools), 25 new things to sit, lie and
+  than a real room would have it (no more twenty stools), 28 new painted pieces, things to sit, lie and
   stand on, a round rug, and pillars, a stairwell, trees and bushes. From level 4 up many
   houses are L-, T-, U- or Z-shaped, with a garden around them. Levels 3 to 6 get new
   boards: a half-finished board there starts again; solved stays solved.
