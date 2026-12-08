@@ -12,8 +12,8 @@ import { genereerKamerpuzzel } from './engine/generate-rooms.js';
 import { kamerParams, padParams, maatVanSeed, NIVEAU_VAN_MAAT } from './engine/difficulty.js';
 import { zinVoor, namenIn } from './content/rooms-text.js';
 import {
-  soortVan, meubelsVoor, blokMeubelsVoor, vormVan, rekwisietenVoor, TYPE_VAN_TEKENING, REKWISIETTYPEN, BUITEN_SOORTEN, VAKER,
-  KLEED_VAN_MAAT, kleedMaat,
+  soortVan, meubelsVoor, blokMeubelsVoor, vormVan, rekwisietenVoor, TYPE_VAN_TEKENING, REKWISIETTYPEN, BUITEN_SOORTEN, VAKER, MAX_OP_BORD,
+  KLEED_VAN_MAAT, kleedMaat, architectuurVoor,
 } from './content/kamersoorten.js';
 import { makeRng } from './engine/rng.js';
 import { ZAKEN, stilSlot } from './content/zaken.js';
@@ -285,6 +285,10 @@ function noemKamers(rooster, voorraad, rng) {
 // reageren (specs/engine-extension.md stap 10), en zodat een gebouwd bord
 // bewaard kan worden (stap 11). Wat eruit komt is gewone data (genNaarData).
 // `voortgang(t, pogingen)` loopt na elke poging.
+// Vanaf deze bordmaat de rijke inrichting (specs/believable-rooms.md).
+export const RIJK_VANAF = 7;
+export const VORM_VANAF = 9;
+
 export function bouwKamerGen(settings, voortgang = null) {
   const world = WORLD_BY_ID.get(settings.wereld);
   if (!world) throw new Error(`onbekende wereld: ${settings.wereld}`);
@@ -317,21 +321,29 @@ export function bouwKamerGen(settings, voortgang = null) {
   // De kamers krijgen hun naam nu al tijdens het bouwen, want wat er in een
   // kamer kan staan hangt af van wat voor kamer het is: een paard in de
   // stal, een kleed in de bibliotheek. De motor vraagt het per poging.
+  // De rijke inrichting (specs/believable-rooms.md) vanaf zeven bij zeven:
+  // daar stonden de twintig krukjes. Niveau een en twee en de padstappen
+  // van vijf en zes houden hun oude inrichting, en dus hun borden.
+  const rijk = params.n >= RIJK_VANAF;
   const inrichting = (rooster, rng) => {
     const voorraad = rooster.kamers <= world.places.length ? world.places : [...world.places, ...(world.plekkenXL ?? [])];
     const kamerNamen = noemKamers(rooster, voorraad, rng);
-    const aanbod = kamerNamen.map((plek) => rekwisietenVoor(plek, world.id).map(([naam, icoon]) => {
+    const aanbod = kamerNamen.map((plek) => rekwisietenVoor(plek, world.id, { rijk }).map(([naam, icoon]) => {
       const type = TYPE_VAN_TEKENING[icoon];
       return {
         sleutel: naam, type, houding: REKWISIETTYPEN[type].houding,
         kleed: !!REKWISIETTYPEN[type].kleed, vaker: VAKER.includes(icoon),
+        max: MAX_OP_BORD[icoon] ?? 1,
       };
     }));
     const binnen = kamerNamen.map((plek) => !BUITEN_SOORTEN.includes(soortVan(plek)));
-    return { kamerNamen, aanbod, binnen };
+    return { kamerNamen, aanbod, binnen, rijk };
   };
   const gen = genereerKamerpuzzel(seed, {
     ...params,
+    // Een huis dat niet vierkant is (specs/believable-rooms.md, deel C),
+    // vanaf negen bij negen.
+    vorm: params.n >= VORM_VANAF,
     kamers: Math.min(params.bouw?.kamers ?? params.kamers, world.places.length + (world.plekkenXL?.length ?? 0)),
     maxMeubels: Math.min(20, krapste),
     inrichting,
@@ -349,10 +361,12 @@ export function bouwKamerGen(settings, voortgang = null) {
 // geven dan een nieuwe bezoeker ziet (review fase B). Ophogen bij elke
 // wijziging die borden verschuift; tools/pool.mjs schrijft hem mee.
 // b3: fase C, deel 1 (koppelingen), verschoof niveau drie en hoger.
-export const BORDVERSIE = 'b3';
+// b4: geloofwaardige kamers (specs/believable-rooms.md): de rijke inrichting
+// vanaf zeven bij zeven en de vorm van het huis vanaf negen bij negen.
+export const BORDVERSIE = 'b4';
 
 const GEN_VELDEN = ['plaats', 'slachtofferIdx', 'dader', 'kamerIdx', 'aanwijzingen', 'graad', 'mis', 'poging'];
-const ROOSTER_VELDEN = ['n', 'kamerVan', 'meubelOp', 'vrij', 'kamers', 'meubelAantal', 'blokAantal', 'stukken', 'ramen', 'kamerNamen'];
+const ROOSTER_VELDEN = ['n', 'leeg', 'kamerVan', 'meubelOp', 'vrij', 'kamers', 'meubelAantal', 'blokAantal', 'stukken', 'ramen', 'kamerNamen'];
 export function genNaarData(gen) {
   const uit = { versie: BORDVERSIE, rooster: {} };
   for (const k of GEN_VELDEN) if (gen[k] !== undefined) uit[k] = gen[k];
@@ -477,6 +491,16 @@ function buildKamerPuzzle({ world, settings, gen: klaar = null }) {
   for (const c of gen.aanwijzingen) {
     for (const m of [c.m, c.a?.m, c.b?.m]) if (m != null) genoemd.add(meubelNamen[m]);
   }
+  //
+  // Met de rijke inrichting (specs/believable-rooms.md) telt het bord mee.
+  // Hiervoor koos elk naamloos blok los uit zijn soort, en op een bord van
+  // twaalf bij twaalf met veertig naamloze blokken stonden er dan negen
+  // kleerkasten en zes kruiwagens. Nu krijgt elk blok de tekening die nog
+  // het minst op het bord staat (eerst die van de eigen soort), met de
+  // pilaren en het trapgat erbij (ARCHITECTUUR_VAN).
+  const rijkBord = gen.rooster.n >= RIJK_VANAF;
+  const opBord = new Map();
+  if (rijkBord) for (const ic of meubelIconen) if (ic) opBord.set(ic, (opBord.get(ic) ?? 0) + 1);
   for (let cel = 0; cel < gen.rooster.n * gen.rooster.n; cel++) {
     const mi = gen.rooster.meubelOp[cel];
     if (mi == null || meubelNamen[mi] || !gen.rooster.stukken[mi].naamloos) continue;
@@ -485,8 +509,23 @@ function buildKamerPuzzle({ world, settings, gen: klaar = null }) {
     const alle = [...eigen, ...verwant];
     const vrijeNamen = alle.filter(([naam]) => !gebruikt.has(naam));
     const leenbaar = alle.filter(([naam]) => !genoemd.has(naam));
-    const keuze = vrijeNamen.length ? rng.pick(vrijeNamen)
-      : leenbaar.length ? rng.pick(leenbaar) : rng.pick(eigen);
+    let keuze;
+    if (rijkBord) {
+      const bouw = architectuurVoor(soort, world.id)
+        .filter(([, ic, max]) => (opBord.get(ic) ?? 0) < max && !(ic === 'pilaar' && opBord.has('zuil')));
+      const kandidaten = [
+        ...[...vrijeNamen, ...leenbaar].map((p) => [p, eigen.includes(p) ? 0 : 1]),
+        ...bouw.map(([naam, ic]) => [[naam, ic], 0]),
+      ];
+      const pool = kandidaten.length ? kandidaten : eigen.map((p) => [p, 0]);
+      const score = ([[, ic], ver]) => 2 * (opBord.get(ic) ?? 0) + ver;
+      const laagste = Math.min(...pool.map(score));
+      keuze = rng.pick(pool.filter((k) => score(k) === laagste))[0];
+      opBord.set(keuze[1], (opBord.get(keuze[1]) ?? 0) + 1);
+    } else {
+      keuze = vrijeNamen.length ? rng.pick(vrijeNamen)
+        : leenbaar.length ? rng.pick(leenbaar) : rng.pick(eigen);
+    }
     meubelNamen[mi] = keuze[0];
     meubelIconen[mi] = keuze[1];
   }
@@ -557,6 +596,8 @@ function buildKamerPuzzle({ world, settings, gen: klaar = null }) {
     // het bord
     n: gen.rooster.n,
     kamerVan: gen.rooster.kamerVan,
+    // De vakjes buiten het huis (specs/believable-rooms.md, deel C), of null.
+    leeg: gen.rooster.leeg ?? null,
     ramen: gen.rooster.ramen ?? [],
     kamerNamen,
     meubelOp: gen.rooster.meubelOp,

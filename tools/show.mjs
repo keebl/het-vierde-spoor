@@ -19,6 +19,7 @@ if (p.kind === 'kamer') {
     for (let k = 0; k < r.n; k++) {
       const cel = rij * r.n + k;
       const wie = p.oplossing.indexOf(cel);
+      if (r.leeg?.[cel]) { regel += '   '; continue; }
       regel += wie >= 0 ? p.personen[wie].charAt(0) : r.meubelOp[cel] == null ? '.' : r.vrij[cel] ? '~' : '#';
       regel += String.fromCharCode(97 + r.kamerVan[cel]) + ' ';
     }

@@ -118,10 +118,13 @@ function meubelAssen(rooster) {
 
 // Kamers groeien vanuit losse zaadvakjes tot het hele rooster verdeeld is.
 // Daardoor is elke kamer gegarandeerd aaneengesloten.
-function verdeelKamers(n, aantal, rng) {
+// `leeg`: de vakjes die buiten het huis vallen (zie vormMasker). Die
+// krijgen geen kamer: kamerVan is daar -1, ook na afloop.
+function verdeelKamers(n, aantal, rng, leeg = null) {
   const totaal = n * n;
   const kamerVan = new Array(totaal).fill(-1);
-  const zaden = rng.sample([...Array(totaal).keys()], aantal);
+  if (leeg) for (let i = 0; i < totaal; i++) if (leeg[i]) kamerVan[i] = -2;
+  const zaden = rng.sample([...Array(totaal).keys()].filter((i) => !leeg?.[i]), aantal);
   const randen = zaden.map((z) => [z]);
   zaden.forEach((z, k) => { kamerVan[z] = k; });
 
@@ -145,9 +148,10 @@ function verdeelKamers(n, aantal, rng) {
   // Mocht er iets overblijven (kan bij ongelukkige zaden), hang het aan een buur.
   for (let i = 0; i < totaal; i++) {
     if (kamerVan[i] !== -1) continue;
-    const b = rasterBuren(n, i).find((x) => kamerVan[x] !== -1);
+    const b = rasterBuren(n, i).find((x) => kamerVan[x] >= 0);
     kamerVan[i] = b !== undefined ? kamerVan[b] : 0;
   }
+  if (leeg) for (let i = 0; i < totaal; i++) if (leeg[i]) kamerVan[i] = -1;
   return kamerVan;
 }
 
@@ -179,11 +183,87 @@ function heeftPlaatsing(n, vrij) {
 // hooguit twintig meubels, want zoveel namen heeft een wereld, en dan is
 // een bord te open om met één aanwijzing per persoon rond te krijgen
 // (diagnose fase B, 2026-11-18).
-export function bouwRooster(n, rng, { kamers, meubelDeel = 0.22, maxMeubels = Infinity, extraDeel = 0 }) {
+// ------------------------------------------------------- de vorm van het huis
+//
+// specs/believable-rooms.md, deel C. Elk huis was een vierkant van n bij n.
+// Nu valt er op een deel van de grote borden een blok vakjes weg: een hoek
+// (een L), twee hoeken aan dezelfde kant (een T), twee hoeken schuin
+// tegenover elkaar (een Z) of een hap uit het midden van een zijde (een U).
+// Op die vakjes staat niemand en niets; voor de puzzel zijn het vakjes waar
+// niemand kan staan, zoals onder een kast. Een hap is nooit een hele rij of
+// kolom breed, dus elke rij en kolom houdt plek voor zijn ene persoon.
+//
+// Met een eigen rng (`vormRng`), zodat het rooster daarna uit dezelfde
+// trekking blijft komen als het huis wel vierkant is.
+export function vormMasker(n, vormRng) {
+  if (!vormRng || vormRng() < 0.35) return null;
+  const leeg = new Array(n * n).fill(false);
+  const lo = Math.max(2, Math.ceil(n * 0.2));
+  const hi = Math.max(lo, Math.floor(n * 0.36));
+  const maat = () => lo + vormRng.int(hi - lo + 1);
+  const blok = (r0, c0, h, b) => {
+    for (let r = r0; r < r0 + h; r++) for (let c = c0; c < c0 + b; c++) leeg[idx(n, r, c)] = true;
+  };
+  // Een hoek: linksboven (0), rechtsboven (1), rechtsonder (2), linksonder (3).
+  const hoek = (h, b, welke) => blok(welke >= 2 ? n - h : 0, welke === 1 || welke === 2 ? n - b : 0, h, b);
+  const vorm = vormRng.pick(['L', 'L', 'T', 'Z', 'U']);
+  if (vorm === 'L') {
+    hoek(maat(), maat(), vormRng.int(4));
+  } else if (vorm === 'T') {
+    const kant = vormRng.int(4);
+    const [a, b] = [[0, 1], [1, 2], [2, 3], [3, 0]][kant];
+    const h = maat();
+    const bb = Math.min(maat(), Math.floor((n - 2) / 2));
+    hoek(h, bb, a);
+    hoek(kant % 2 ? bb : h, kant % 2 ? h : bb, b);
+  } else if (vorm === 'Z') {
+    const welke = vormRng.int(2);
+    hoek(maat(), maat(), welke);
+    hoek(maat(), maat(), welke + 2);
+  } else {
+    // Een hap uit het midden van een zijde.
+    const breed = Math.max(2, Math.min(n - 4, Math.round(n * 0.3) + vormRng.int(2)));
+    const diep = Math.max(2, Math.min(hi, Math.round(n * 0.25)));
+    const start = Math.floor((n - breed) / 2) + vormRng.int(3) - 1;
+    const kant = vormRng.int(4);
+    if (kant === 0) blok(0, start, diep, breed);
+    else if (kant === 1) blok(start, n - diep, breed, diep);
+    else if (kant === 2) blok(n - diep, start, diep, breed);
+    else blok(start, 0, breed, diep);
+  }
+  return leeg;
+}
+
+// Staat dit vakje tegen de buitenmuur: grenst het aan de rand van het bord,
+// of aan een vakje buiten het huis? Op een vierkant huis is dat precies de
+// rand van het bord, zoals het altijd was.
+const buitenHuis = (rooster, r, c) => {
+  const { n } = rooster;
+  return r < 0 || c < 0 || r >= n || c >= n || !!rooster.leeg?.[idx(n, r, c)];
+};
+export function aanBuitenmuur(rooster, cel) {
+  const r = rijVan(rooster.n, cel);
+  const c = kolVan(rooster.n, cel);
+  return buitenHuis(rooster, r - 1, c) || buitenHuis(rooster, r + 1, c)
+    || buitenHuis(rooster, r, c - 1) || buitenHuis(rooster, r, c + 1);
+}
+// In een hoek van het gebouw: buitenmuur aan twee kanten die haaks op
+// elkaar staan. Ook de buitenhoek van een L telt; de binnenhoek niet, want
+// daar raakt het vakje de buitenmuur alleen schuin.
+export function inGebouwhoek(rooster, cel) {
+  const r = rijVan(rooster.n, cel);
+  const c = kolVan(rooster.n, cel);
+  return (buitenHuis(rooster, r - 1, c) || buitenHuis(rooster, r + 1, c))
+    && (buitenHuis(rooster, r, c - 1) || buitenHuis(rooster, r, c + 1));
+}
+
+export function bouwRooster(n, rng, { kamers, meubelDeel = 0.22, maxMeubels = Infinity, extraDeel = 0, vormRng = null }) {
+  const leeg = vormMasker(n, vormRng);
   for (let poging = 0; poging < 40; poging++) {
-    const kamerVan = verdeelKamers(n, kamers, rng);
+    const kamerVan = verdeelKamers(n, kamers, rng, leeg);
     const meubelOp = new Array(n * n).fill(null);
     const vrij = new Array(n * n).fill(true);
+    if (leeg) for (let i = 0; i < n * n; i++) if (leeg[i]) vrij[i] = false;
 
     const aantalMeubels = Math.min(maxMeubels, Math.max(2, Math.round(n * n * meubelDeel)));
 
@@ -199,7 +279,7 @@ export function bouwRooster(n, rng, { kamers, meubelDeel = 0.22, maxMeubels = In
     // Eén per vier vakjes, en nooit meer dan drie. Dat laat een grote zaal
     // nog steeds gevuld ogen en houdt een nis leeg.
     const grootte = new Array(kamers).fill(0);
-    for (let i = 0; i < n * n; i++) grootte[kamerVan[i]]++;
+    for (let i = 0; i < n * n; i++) if (kamerVan[i] >= 0) grootte[kamerVan[i]]++;
     const ruimteVoor = grootte.map((g) => Math.min(3, Math.max(1, Math.floor(g / 4))));
     const inKamer = new Array(kamers).fill(0);
 
@@ -207,6 +287,7 @@ export function bouwRooster(n, rng, { kamers, meubelDeel = 0.22, maxMeubels = In
     let gezet = 0;
     for (const cel of volgorde) {
       if (gezet >= aantalMeubels) break;
+      if (leeg?.[cel]) continue;
       const kamer = kamerVan[cel];
       if (inKamer[kamer] >= ruimteVoor[kamer]) continue;
       // Niet elke kamer volbouwen: elke kamer houdt minstens twee vrije vakjes.
@@ -248,10 +329,14 @@ export function bouwRooster(n, rng, { kamers, meubelDeel = 0.22, maxMeubels = In
       ? { houding: 'blok', type: null, cellen: [] }
       : { houding: 'blok', type: null, cellen: [], naamloos: true }));
     for (let i = 0; i < n * n; i++) if (meubelOp[i] != null) stukken[meubelOp[i]].cellen.push(i);
-    return {
+    const uit = {
       n, kamerVan, meubelOp, vrij, kamers, meubelAantal: gezet,
       blokAantal: gezet, benoemdAantal: benoemd, stukken, ramen: [],
     };
+    // Alleen als het huis een vorm heeft: een vierkant bord blijft als data
+    // precies wat het was (pool/, vingerafdrukken).
+    if (leeg) uit.leeg = leeg;
+    return uit;
   }
   throw new Error('kon geen bruikbaar rooster bouwen');
 }
@@ -301,10 +386,16 @@ export function tekenPlaatsing(rooster, rng) {
 // verandert niet: heeftPlaatsing blijft waar.
 export const HOUDINGEN = ['zit', 'lig', 'sta', 'rijd'];
 
-// Kleden: een rechthoek van twee tot zes vakjes, helemaal binnen één kamer.
+// Kleden: een rechthoek van twee tot zes vakjes (vanaf zeven bij zeven ook het ronde kleed van drie bij drie), helemaal binnen één kamer.
 const KLEEDMATEN = [[2, 3], [3, 2], [2, 2], [1, 3], [3, 1], [1, 2], [2, 1]];
 
-function zoekKleed(rooster, k, bezet, rng) {
+// Met het ronde kleed van drie bij drie erbij (specs/believable-rooms.md).
+// Alleen voor de rijke inrichting: de oude lijst blijft zoals hij was, anders
+// verschuiven de borden van niveau een en twee.
+const KLEEDMATEN_RIJK = [[3, 3], [2, 3], [3, 2], [2, 2], [1, 3], [3, 1], [1, 2], [2, 1]];
+const maatSleutel = (h, b) => `${Math.min(h, b)}x${Math.max(h, b)}`;
+
+function zoekKleed(rooster, k, bezet, rng, { rijk = false, bezetteMaten = null } = {}) {
   const { n, kamerVan, vrij } = rooster;
   const kan = (i) => kamerVan[i] === k && vrij[i] && !bezet[i];
   // Een kleed laat minstens twee vrije vakjes in de kamer over: anders past
@@ -312,7 +403,13 @@ function zoekKleed(rooster, k, bezet, rng) {
   // stond zonder naam op het bord, 2026-11-18).
   let los = 0;
   for (let i = 0; i < n * n; i++) if (kan(i)) los++;
-  for (const [h, b] of rng.shuffle(KLEEDMATEN.slice(0, 3)).concat(rng.shuffle(KLEEDMATEN.slice(3)))) {
+  const maten = rijk
+    ? rng.shuffle(KLEEDMATEN_RIJK.slice(0, 4)).concat(rng.shuffle(KLEEDMATEN_RIJK.slice(4)))
+    : rng.shuffle(KLEEDMATEN.slice(0, 3)).concat(rng.shuffle(KLEEDMATEN.slice(3)));
+  for (const [h, b] of maten) {
+    // Elke maat is een eigen dessin (KLEED_VAN_MAAT), en drie dezelfde
+    // Perzische kleden op één bord is een tapijtwinkel, geen huis.
+    if (bezetteMaten?.has(maatSleutel(h, b))) continue;
     const starts = [];
     for (let r = 0; r + h <= n; r++) {
       for (let c = 0; c + b <= n; c++) {
@@ -330,6 +427,113 @@ function zoekKleed(rooster, k, bezet, rng) {
   return null;
 }
 
+// De rijke inrichting (specs/believable-rooms.md, deel A). De oude vulde
+// elke kamer tot zijn minimum aan met wat vaker mag, en omdat de meeste
+// soorten ruimte maar één zo'n stuk hadden (de kruk), stonden er op een
+// bord van zestien bij zestien twintig krukjes. Gemeten op veertig borden
+// van niveau zes: het vaakst herhaalde stuk stond er zes tot twintig keer.
+//
+// Nu heeft elk stuk een plafond per bord (`max`, uit de inhoud) en per kamer
+// hooguit twee van hetzelfde. Eerst krijgt elke kamer verschillende stukken;
+// is er onder de plafonds niets meer over, dan krijgt de kamer er minder.
+// Een kleed van een maat die al ligt, komt er niet nog eens bij.
+function zetRijk(rooster, inrichting, rng, bezet, [lo, hi]) {
+  const { n, kamerVan, kamers, meubelOp, vrij } = rooster;
+  const stukken = rooster.stukken;
+  const teller = new Map();
+  const bezetteMaten = new Set();
+  for (let k = 0; k < kamers; k++) {
+    const aanbod = (inrichting.aanbod?.[k] ?? []);
+    if (!aanbod.length) continue;
+    const vrijHier = [];
+    for (let i = 0; i < n * n; i++) if (kamerVan[i] === k && vrij[i]) vrijHier.push(i);
+    let doel = lo + rng.int(hi - lo + 1);
+    doel = Math.min(doel, Math.max(1, Math.floor(vrijHier.length / 2)));
+    const opties = rng.shuffle(aanbod);
+    const ruimte = (o) => (teller.get(o.sleutel) ?? 0) < (o.max ?? 1);
+    const keuzes = [];
+    for (const o of opties) {
+      if (keuzes.length >= doel) break;
+      if (ruimte(o) && !keuzes.includes(o)) keuzes.push(o);
+    }
+    // Een tweede van hetzelfde alleen tot het minimum, en alleen wat vaker
+    // mag: twee keukenstoelen in een keuken, nooit een derde.
+    for (const o of opties) {
+      if (keuzes.length >= Math.min(doel, lo)) break;
+      if ((o.max ?? 1) > 1 && !o.kleed && keuzes.filter((x) => x === o).length < 2
+        && (teller.get(o.sleutel) ?? 0) + keuzes.filter((x) => x === o).length < o.max) keuzes.push(o);
+    }
+    keuzes.sort((a, b) => Number(!!b.kleed) - Number(!!a.kleed));
+    let kleedHier = false;
+    for (const o of keuzes) {
+      if (!o.kleed && (teller.get(o.sleutel) ?? 0) >= (o.max ?? 1)) continue;
+      let cellen;
+      if (o.kleed) {
+        // Eén kleed per kamer.
+        if (kleedHier) continue;
+        cellen = zoekKleed(rooster, k, bezet, rng, { rijk: true, bezetteMaten });
+        if (cellen) {
+          const rijen = cellen.map((c) => rijVan(n, c));
+          const kols = cellen.map((c) => kolVan(n, c));
+          bezetteMaten.add(maatSleutel(Math.max(...rijen) - Math.min(...rijen) + 1, Math.max(...kols) - Math.min(...kols) + 1));
+          kleedHier = true;
+        }
+      } else {
+        const los = vrijHier.filter((i) => !bezet[i]);
+        cellen = los.length > 1 ? [rng.pick(los)] : null;
+      }
+      if (!cellen) continue;
+      const m = stukken.length;
+      for (const i of cellen) { meubelOp[i] = m; bezet[i] = true; }
+      stukken.push({ houding: o.houding, type: o.type, sleutel: o.sleutel, cellen });
+      teller.set(o.sleutel, (teller.get(o.sleutel) ?? 0) + 1);
+    }
+  }
+  vulZitplaatsenAan(rooster, inrichting, bezet, teller);
+}
+
+// In minstens de helft van de kamers iets om op te zitten, liggen of staan
+// (twee stukken vanaf negen bij negen, één daaronder). De maxima per stuk
+// maakten dat in een bos of op een station soms zes van de elf kamers leeg
+// bleven: de krukken waren op, en een kruiwagen is een blok (de veegronde,
+// 2026-12-08). Dit vult alleen aan waar het bord die regel anders mist, met
+// een eigen rng, zodat een bord dat hem al haalt precies hetzelfde blijft.
+export const AANVUL_RUIMTE = 2;
+function vulZitplaatsenAan(rooster, inrichting, bezet, teller) {
+  const { n, kamerVan, kamers, vrij, meubelOp, stukken } = rooster;
+  const drempel = n >= 9 ? 2 : 1;
+  const telling = new Array(kamers).fill(0);
+  for (const st of stukken) if (st.houding !== 'blok' && kamerVan[st.cellen[0]] >= 0) telling[kamerVan[st.cellen[0]]]++;
+  const genoeg = () => telling.filter((x) => x >= drempel).length * 2 >= kamers;
+  if (genoeg()) return;
+  const rng = makeRng(`aanvul:${n}:${kamerVan.join(',')}:${stukken.map((s) => s.sleutel).join(',')}`);
+  // De kamers die het dichtst bij de drempel zitten eerst: daar is één stuk
+  // genoeg.
+  const volgorde = [...Array(kamers).keys()].filter((k) => telling[k] < drempel)
+    .sort((a, b) => telling[b] - telling[a] || a - b);
+  for (const k of volgorde) {
+    if (genoeg()) return;
+    const opties = rng.shuffle((inrichting.aanbod?.[k] ?? []).filter((o) => o.houding !== 'blok' && !o.kleed));
+    while (telling[k] < drempel) {
+      const hier = (o) => stukken.filter((s) => s.sleutel === o.sleutel && kamerVan[s.cellen[0]] === k).length;
+      // Eerst binnen het maximum; is dat op, dan mag wat vaker mag er
+      // AANVUL_RUIMTE boven (vijf strobalen in een bos van elf open plekken
+      // is een bos, twintig krukken in één kamer was het probleem).
+      const past = (x, extra) => (teller.get(x.sleutel) ?? 0) < (x.max ?? 1) + ((x.max ?? 1) > 1 ? extra : 0) && hier(x) < 2;
+      const o = opties.find((x) => past(x, 0)) ?? opties.find((x) => past(x, AANVUL_RUIMTE));
+      const los = [];
+      for (let i = 0; i < n * n; i++) if (kamerVan[i] === k && vrij[i] && !bezet[i]) los.push(i);
+      if (!o || los.length < 2) break;
+      const cel = rng.pick(los);
+      const m = stukken.length;
+      meubelOp[cel] = m; bezet[cel] = true;
+      stukken.push({ houding: o.houding, type: o.type, sleutel: o.sleutel, cellen: [cel] });
+      teller.set(o.sleutel, (teller.get(o.sleutel) ?? 0) + 1);
+      telling[k]++;
+    }
+  }
+}
+
 // inrichting: { aanbod: per kamer een lijst { sleutel, type, houding, kleed },
 //               binnen: per kamer true als er muren (en dus ramen) zijn }
 // perKamer: [min, max] stukken per kamer (KAMER_LEVELS.rekwisieten).
@@ -338,7 +542,9 @@ export function richIn(rooster, inrichting, rngStukken, rngRamen, { perKamer = [
   const bezet = meubelOp.map((m) => m != null);
   const gebruikt = new Set();
   const stukken = rooster.stukken;
-  for (let k = 0; k < kamers; k++) {
+  if (inrichting.rijk) {
+    zetRijk(rooster, inrichting, rngStukken, bezet, perKamer);
+  } else for (let k = 0; k < kamers; k++) {
     const aanbod = (inrichting.aanbod?.[k] ?? []);
     if (!aanbod.length) continue;
     const vrijHier = [];
@@ -390,10 +596,13 @@ export function richIn(rooster, inrichting, rngStukken, rngRamen, { perKamer = [
       if (kamerVan[i] !== k || !vrij[i]) continue;
       const r = rijVan(n, i);
       const c = kolVan(n, i);
-      if (r === 0) kanten.push({ cel: i, kant: 'n' });
-      if (r === n - 1) kanten.push({ cel: i, kant: 'z' });
-      if (c === 0) kanten.push({ cel: i, kant: 'w' });
-      if (c === n - 1) kanten.push({ cel: i, kant: 'o' });
+      // Ook in de buitenmuur langs een hap uit het huis (believable-rooms,
+      // deel C). Op een vierkant huis is dat de rand, zoals altijd.
+      const L = rooster.leeg;
+      if (r === 0 || L?.[i - n]) kanten.push({ cel: i, kant: 'n' });
+      if (r === n - 1 || L?.[i + n]) kanten.push({ cel: i, kant: 'z' });
+      if (c === 0 || (c > 0 && L?.[i - 1])) kanten.push({ cel: i, kant: 'w' });
+      if (c === n - 1 || (c < n - 1 && L?.[i + 1])) kanten.push({ cel: i, kant: 'o' });
     }
     if (!kanten.length || rngRamen() < 0.35) continue;
     ramen.push(rngRamen.pick(kanten));
@@ -488,11 +697,7 @@ export const SOORTEN = {
     eval(c, ctx) {
       const cel = ctx.plaats[c.p];
       if (cel == null) return null;
-      const n = ctx.rooster.n;
-      const r = rijVan(n, cel);
-      const k = kolVan(n, cel);
-      const aanRand = r === 0 || k === 0 || r === n - 1 || k === n - 1;
-      return aanRand === c.ja;
+      return aanBuitenmuur(ctx.rooster, cel) === c.ja;
     },
   },
 
@@ -501,11 +706,7 @@ export const SOORTEN = {
     eval(c, ctx) {
       const cel = ctx.plaats[c.p];
       if (cel == null) return null;
-      const n = ctx.rooster.n;
-      const r = rijVan(n, cel);
-      const k = kolVan(n, cel);
-      const inHoek = (r === 0 || r === n - 1) && (k === 0 || k === n - 1);
-      return inHoek === c.ja;
+      return inGebouwhoek(ctx.rooster, cel) === c.ja;
     },
   },
 
@@ -1045,18 +1246,10 @@ function propageerAanwijzing(rooster, dom, c) {
       }
       break;
     case 'rand':
-      veranderd = filter(dom[c.p], (cel) => {
-        const r = rijVan(n, cel);
-        const k = kolVan(n, cel);
-        return (r === 0 || k === 0 || r === n - 1 || k === n - 1) === c.ja;
-      }) || veranderd;
+      veranderd = filter(dom[c.p], (cel) => aanBuitenmuur(rooster, cel) === c.ja) || veranderd;
       break;
     case 'hoek':
-      veranderd = filter(dom[c.p], (cel) => {
-        const r = rijVan(n, cel);
-        const k = kolVan(n, cel);
-        return ((r === 0 || r === n - 1) && (k === 0 || k === n - 1)) === c.ja;
-      }) || veranderd;
+      veranderd = filter(dom[c.p], (cel) => inGebouwhoek(rooster, cel) === c.ja) || veranderd;
       break;
     case 'opKolom': {
       const kolommen = meubelAssen(rooster).kolommen.get(c.m) ?? new Set();

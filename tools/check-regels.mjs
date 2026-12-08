@@ -38,6 +38,7 @@ import { keepsNames } from '../src/ai/opdracht.js';
 import { readFileSync } from 'node:fs';
 import {
   soortVan, meubelsVoor, vormVan, rekwisietenVoor, houdingVanTekening, VAKER, KLEED_VAN_MAAT, kleedMaat, TYPE_VAN_TEKENING,
+  architectuurVoor,
 } from '../src/content/kamersoorten.js';
 import { redeneer } from '../src/engine/redeneer.js';
 import { oplossingInStappen } from '../src/content/redeneer-text.js';
@@ -166,8 +167,8 @@ function keurKamer(p, waar) {
       const ks = st.cellen.map((c) => kolVan(n, c));
       const h = Math.max(...rs) - Math.min(...rs) + 1;
       const b = Math.max(...ks) - Math.min(...ks) + 1;
-      eis('een kleed is een rechthoek van twee tot zes vakjes in één kamer',
-        st.type === 'kleed' && h * b === st.cellen.length && st.cellen.length <= 6
+      eis('een kleed is een rechthoek van twee tot negen vakjes in één kamer',
+        st.type === 'kleed' && h * b === st.cellen.length && st.cellen.length <= 9
         && st.cellen.every((c) => kamerVan[c] === kamerVan[st.cellen[0]]), waar, p.meubelNamen[meubelOp[st.cellen[0]]]);
       // Het dessin volgt uit de maat (specs/rug-variety.md): hetzelfde kleed
       // is op elk bord even groot.
@@ -295,6 +296,8 @@ function keurKamer(p, waar) {
     const maten = new Map();
     for (let cel = 0; cel < p.n * p.n; cel++) {
       const k = p.kamerVan[cel];
+      // Buiten het huis (specs/believable-rooms.md, deel C) is geen kamer.
+      if (k < 0) continue;
       const r = Math.floor(cel / p.n);
       const c = cel % p.n;
       const m = maten.get(k) ?? { cellen: 0, minR: p.n, maxR: -1, minC: p.n, maxC: -1 };
@@ -374,6 +377,9 @@ function keurKamer(p, waar) {
       && rekwisietenVoor(p.kamerNamen[kamerVan[cel]], p.world?.id).some(([, icoon]) => TYPE_VAN_TEKENING[icoon] === 'kleed')) {
       mag.push(...Object.values(KLEED_VAN_MAAT).map(([naam]) => naam));
     }
+    // Een naamloos blok mag ook een vast obstakel van die soort zijn: een
+    // pilaar in de zaal, een boom buiten (specs/believable-rooms.md, deel D).
+    if (rooster.stukken?.[m]?.naamloos) mag.push(...architectuurVoor(soort, p.world?.id).map(([naam]) => naam));
     eis('het meubilair past bij de soort ruimte',
       mag.includes(p.meubelNamen[m]), waar,
       `${p.meubelNamen[m]} in ${p.kamerNamen[kamerVan[cel]]} (${soort})`);

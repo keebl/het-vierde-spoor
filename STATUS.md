@@ -1,6 +1,6 @@
 # Status — Reconstructie
 
-Last updated: 2026-12-06
+Last updated: 2026-12-08
 Live: yes (since 2026-11-13)
 UX approved: 2026-11-18
 
@@ -9,6 +9,19 @@ project standard was adopted; the original is in git history. The parts of it th
 standing guidance rather than state moved to `CLAUDE.md`.
 
 ## Now
+- 2026-12-08: **believable rooms built** (`specs/believable-rooms.md`; Guus: "een kamer met 20
+  krukjes is een beetje ongeloofwaardig", plus non-square rooms). From 7×7 up a "rich"
+  furnishing: a cap per piece per board (`MAX_OP_BORD`), one rug per size, a round 3×3 rug,
+  and 28 new painted pieces (`src/ui/rekwisietkunst-1..3.js`: kitchen chair, sofa, rocking
+  chair, pouf, bunk bed, garden bench, straw bale, gym ball, …, plus pillar, stairwell, tree,
+  bush, boulder). Unnamed blocks now take the drawing least used on the board, with pillars,
+  a stairwell and trees as fixed obstacles (`ARCHITECTUUR_VAN`). From 9×9 up about two thirds
+  of the houses lose a corner block or a bite (L, T, Z, U; `vormMasker` in `rooms.js`);
+  "tegen de buitenmuur" and "in een hoek" follow the house outline (`aanBuitenmuur`,
+  `inGebouwhoek`); the cut-out is drawn as garden, snow or pavement. Measured on level 6:
+  the most repeated piece went from 6–20 per board (median 12) to 3–4. Keuring rule 14 in
+  `check-spreiding.mjs`. `BORDVERSIE` b4: levels 3–6 and path stops from 7×7 shift; levels
+  1–2 and path 5×5/6×6 stay identical. Draft PR, not merged, not live.
 - 2026-12-06: **engine phase C, part 1 built: clues that link people** (`specs/engine-extension.md`,
   "Phase C, part 1"; Guus approved shifting levels 3–6). On levels 3–5 half the suspects get
   a link to another person instead of an own clue; four new link kinds (`rijenAfstand`,

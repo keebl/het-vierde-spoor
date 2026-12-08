@@ -1674,6 +1674,16 @@ export const TYPE_VAN_TEKENING = {
   deurmat: 'mat', mosmat: 'mat', duikplank: 'duikplank',
   paard: 'paard', pony: 'pony', ezel: 'ezel', draaimolenpaard: 'draaimolenpaard',
   botsauto: 'botsauto', fiets: 'fiets', deelscooter: 'step',
+  // specs/believable-rooms.md, deel B. Een keukenstoel en een schommelstoel
+  // zijn stoelen en een chesterfield is een bank, net als de leren fauteuil
+  // een stoel is: "Pien zat op een bank" geldt voor allemaal.
+  keukenstoel: 'stoel', schommelstoel: 'stoel', kuipstoel: 'stoel',
+  keukenbank: 'bank', sofa: 'bank', chesterfield: 'bank', halbank: 'bank', tuinbank: 'bank', chaiselongue: 'bank',
+  draaikruk: 'kruk', barkruk: 'kruk',
+  stapelbed: 'bed', ligstoel: 'ligstoel',
+  poef: 'poef', strobaal: 'strobaal', kist: 'kist', zitbal: 'zitbal', vloerkussen: 'vloerkussen',
+  schapenvacht: 'mat', yogamat: 'mat', boekentrapje: 'trapje',
+  kleedrond: 'kleed',
 };
 
 // Per type: de houding, hoe het heet (lidwoord, enkelvoud, meervoud) en hoe
@@ -1702,6 +1712,13 @@ export const REKWISIETTYPEN = {
   botsauto:        { houding: 'rijd', lw: 'de', een: 'botsauto', meer: "botsauto's", was: 'zat', is: 'zit', vz: 'in' },
   fiets:           { houding: 'rijd', lw: 'de', een: 'fiets', meer: 'fietsen', was: 'reed', is: 'rijdt', vz: 'op' },
   step:            { houding: 'rijd', lw: 'de', een: 'step', meer: 'steps', was: 'reed', is: 'rijdt', vz: 'op' },
+  ligstoel:        { houding: 'lig', lw: 'de', een: 'ligstoel', meer: 'ligstoelen', was: 'lag', is: 'ligt', vz: 'in' },
+  poef:            { houding: 'zit', lw: 'de', een: 'poef', meer: 'poefs', was: 'zat', is: 'zit', vz: 'op' },
+  strobaal:        { houding: 'zit', lw: 'de', een: 'strobaal', meer: 'strobalen', was: 'zat', is: 'zit', vz: 'op' },
+  kist:            { houding: 'zit', lw: 'de', een: 'kist', meer: 'kisten', was: 'zat', is: 'zit', vz: 'op' },
+  zitbal:          { houding: 'zit', lw: 'de', een: 'zitbal', meer: 'zitballen', was: 'zat', is: 'zit', vz: 'op' },
+  vloerkussen:     { houding: 'zit', lw: 'het', een: 'vloerkussen', meer: 'vloerkussens', was: 'zat', is: 'zit', vz: 'op' },
+  trapje:          { houding: 'sta', lw: 'het', een: 'trapje', meer: 'trapjes', was: 'stond', is: 'staat', vz: 'op' },
 };
 
 export const houdingVanTekening = (icoon) => REKWISIETTYPEN[TYPE_VAN_TEKENING[icoon]]?.houding ?? 'blok';
@@ -1728,11 +1745,61 @@ export const REKWISIETEN_VAN = {
   bad: [],
 };
 
+// De rijke inrichting (specs/believable-rooms.md, deel B): wat er vanaf
+// zeven bij zeven nog bij komt. Eerst stond er in een keuken, een kelder,
+// een werkplaats en een laboratorium alleen een kruk, en dan worden het op
+// een groot bord twintig krukken. Kleine borden (niveau een en twee, de
+// padstappen van vijf en zes) houden de lijst hierboven, zodat ze niet
+// verschuiven.
+export const REKWISIETEN_RIJK = {
+  keuken: [
+    ['de keukenstoel', 'keukenstoel', { tijd: 'vroeger' }], ['de keukenbank', 'keukenbank', { tijd: 'vroeger' }],
+    ['de barkruk', 'barkruk', { tijd: 'nu' }], ['de kuipstoel', 'kuipstoel', { tijd: 'nu' }],
+  ],
+  zaal: [
+    ['de sofa', 'sofa', { tijd: 'vroeger' }], ['de schommelstoel', 'schommelstoel', { tijd: 'vroeger' }], ['de poef', 'poef'],
+    ['de chaise longue', 'chaiselongue', { tijd: 'vroeger' }], ['het vloerkussen', 'vloerkussen'],
+    ['het ronde kleed', 'kleedrond'], ['de zitbal', 'zitbal', { tijd: 'nu' }], ['de yogamat', 'yogamat', { tijd: 'nu' }],
+  ],
+  bibliotheek: [
+    ['het boekentrapje', 'boekentrapje'], ['de chesterfield', 'chesterfield', { tijd: 'vroeger' }],
+    ['de poef', 'poef'], ['het ronde kleed', 'kleedrond'], ['de kuipstoel', 'kuipstoel', { tijd: 'nu' }],
+  ],
+  sterrenwacht: [['de ligstoel', 'ligstoel'], ['de draaikruk', 'draaikruk'], ['het boekentrapje', 'boekentrapje']],
+  slaapkamer: [
+    ['de schapenvacht', 'schapenvacht'], ['het stapelbed', 'stapelbed'], ['de schommelstoel', 'schommelstoel', { tijd: 'vroeger' }],
+    ['de poef', 'poef'], ['het vloerkussen', 'vloerkussen'],
+  ],
+  gang: [['de halbank', 'halbank', { tijd: 'vroeger' }], ['de kuipstoel', 'kuipstoel', { tijd: 'nu' }]],
+  kelder: [['de houten kist', 'kist', { tijd: 'vroeger' }]],
+  werkplaats: [['de houten kist', 'kist', { tijd: 'vroeger' }], ['de draaikruk', 'draaikruk'], ['de barkruk', 'barkruk', { tijd: 'nu' }]],
+  laboratorium: [['de draaikruk', 'draaikruk'], ['de kuipstoel', 'kuipstoel', { tijd: 'nu' }]],
+  buiten: [
+    ['de tuinbank', 'tuinbank'], ['de strobaal', 'strobaal', { tijd: 'vroeger' }], ['de ligstoel', 'ligstoel'],
+  ],
+  serre: [['de ligstoel', 'ligstoel'], ['de schommelstoel', 'schommelstoel', { tijd: 'vroeger' }], ['de poef', 'poef']],
+  grafkelder: [],
+  bad: [['de ligstoel', 'ligstoel']],
+};
+
+// Hoe vaak een stuk hoogstens op één bord mag staan, in de rijke inrichting.
+// Wat hier niet staat, komt één keer voor (een stuk met een eigen naam).
+// Een kleed telt per maat (KLEED_VAN_MAAT): elke maat één keer, dus het
+// getal hier remt een kleed niet af.
+export const MAX_OP_BORD = {
+  kruk: 3, deurmat: 2, mosmat: 2, bidbank: 4, zitblok: 3, botsauto: 6,
+  keukenstoel: 3, kuipstoel: 3, barkruk: 3, draaikruk: 2, poef: 2, vloerkussen: 2,
+  tuinbank: 2, strobaal: 3, kist: 2, schapenvacht: 2, stapelbed: 2, ligstoel: 3, yogamat: 2,
+  kleedperzisch: 5, kleedstreep: 5, kleedruit: 5, kleedlappen: 5, kleedrond: 5,
+};
+
 // Wat vaker op één bord mag liggen, onder dezelfde naam. Een keuken met drie
 // krukken heeft drie krukken; een aanwijzing zegt dan "op een kruk", nooit
 // "op de kruk" (zie zinVoor in rooms-text.js). Een stuk met een eigen naam
 // ("de leren fauteuil") komt maar één keer voor.
-export const VAKER = ['kruk', 'kleedperzisch', 'kleedstreep', 'kleedruit', 'kleedlappen', 'deurmat', 'mosmat', 'bidbank', 'zitblok', 'botsauto'];
+export const VAKER = ['kruk', 'kleedperzisch', 'kleedstreep', 'kleedruit', 'kleedlappen', 'deurmat', 'mosmat', 'bidbank', 'zitblok', 'botsauto',
+  'kleedrond', 'keukenstoel', 'kuipstoel', 'barkruk', 'draaikruk', 'poef', 'vloerkussen', 'tuinbank', 'strobaal', 'kist',
+  'schapenvacht', 'stapelbed', 'ligstoel', 'yogamat'];
 
 // Welk kleed er ligt volgt uit zijn maat, gedraaid of niet: elke maat één
 // dessin, elk dessin één maat (specs/rug-variety.md). Hetzelfde Perzische
@@ -1748,6 +1815,9 @@ export const KLEED_VAN_MAAT = {
   '2x2': ['het geruite kleed', 'kleedruit'],
   '1x3': ['het gestreepte kleed', 'kleedstreep'],
   '1x2': ['het lappenkleed', 'kleedlappen'],
+  // Alleen in de rijke inrichting (specs/believable-rooms.md): het ronde
+  // kleed waar fase C al op wachtte.
+  '3x3': ['het ronde kleed', 'kleedrond'],
 };
 export const kleedMaat = (h, b) => `${Math.min(h, b)}x${Math.max(h, b)}`;
 
@@ -1781,12 +1851,12 @@ export const BUITEN_SOORTEN = ['buiten', 'bad'];
 // Alles waar je in deze plek op kunt zitten, liggen, staan of rijden, met
 // de namen van deze wereld: de zitstukken die de soort zelf al had, wat
 // REKWISIETEN_VAN erbij zet, en de rijdieren van de plek.
-export function rekwisietenVoor(plek, wereld) {
+export function rekwisietenVoor(plek, wereld, { rijk = true } = {}) {
   const soort = WERELDREKWISIETSOORT[wereld] ?? soortVan(plek);
   const modern = MODERNE_WERELDEN.includes(wereld);
   const [eigen] = meubelsVoor(soort, wereld);
   const zitstukken = eigen.filter(([, icoon]) => TYPE_VAN_TEKENING[icoon]);
-  const extra = (REKWISIETEN_VAN[soort] ?? [])
+  const extra = [...(REKWISIETEN_VAN[soort] ?? []), ...(rijk ? REKWISIETEN_RIJK[soort] ?? [] : [])]
     .filter(([, , o]) => !o?.tijd || o.tijd === (modern ? 'nu' : 'vroeger'))
     .map(([naam, icoon]) => [naam, icoon]);
   let alles = [...zitstukken, ...extra, ...(RIJDIEREN_VAN_PLEK[plek] ?? [])];
@@ -1801,4 +1871,39 @@ export function rekwisietenVoor(plek, wereld) {
 // zijn. Daaruit kiest buildKamerPuzzle de blokken.
 export function blokMeubelsVoor(soort, wereld) {
   return meubelsVoor(soort, wereld).map((lijst) => lijst.filter(([, icoon]) => !TYPE_VAN_TEKENING[icoon]));
+}
+
+// ------------------------------------------------ vaste obstakels
+//
+// specs/believable-rooms.md, deel D. Een grote zaal of een gewelf met
+// alleen meubels is een meubelzaak; een pilaar of een trapgat maakt er een
+// gebouw van. Ze komen alleen op de naamloze blokken (de vakjes waar niemand
+// kan staan en die geen aanwijzing noemt), dus er verschuift geen bord en
+// er komt geen nieuwe soort aanwijzing bij. Per stuk het plafond op een bord.
+export const ARCHITECTUUR_VAN = {
+  zaal: [['de pilaar', 'pilaar', 3]],
+  bibliotheek: [['de pilaar', 'pilaar', 2]],
+  kelder: [['de pilaar', 'pilaar', 2]],
+  gang: [['het trapgat', 'trapgat', 1]],
+  werkplaats: [['de pilaar', 'pilaar', 2]],
+  // Buiten zijn de vaste obstakels een boom, een struik en een rotsblok. In
+  // het woud kwamen anders de namen op: negentien namen voor veertig blokken
+  // gaven vier kruiwagens op één open plek.
+  buiten: [['de boom', 'boom', 4], ['de struik', 'struik', 4], ['het rotsblok', 'rotsblok', 3]],
+};
+
+// Niet in een grafkelder: daar staat de zuil al als meubelstuk, en een
+// naamloze pilaar die er net zo uitziet naast een aanwijzing over "de zuil"
+// maakt die aanwijzing dubbelzinnig. Om dezelfde reden slaat puzzle.js de
+// pilaar over op een bord waar een zuil staat.
+//
+// Met de tekening van deze wereld: in een wereld van nu een betonnen
+// pilaar, geen Griekse zuil. In het water staat niets.
+export function architectuurVoor(soort, wereld) {
+  // Een wereld waar alles buiten is (het woud): daar staat nergens een
+  // pilaar, ook niet in een holle eik die voor zijn meubels een kelder heet.
+  const eigen = WERELDREKWISIETSOORT[wereld] ?? soort;
+  const modern = MODERNE_WERELDEN.includes(wereld);
+  return (ARCHITECTUUR_VAN[eigen] ?? []).map(([naam, ic, max]) => (
+    modern && ic === 'pilaar' ? ['de betonpilaar', 'betonpilaar', max] : [naam, ic, max]));
 }

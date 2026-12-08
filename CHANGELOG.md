@@ -18,6 +18,11 @@ day the changelog was introduced; everything before that is in git history only.
   is on, a sign on the path marks where full access begins.
 
 ### Changed
+- Room boards from level 3 up look like real houses: no piece stands on a board more often
+  than a real room would have it (no more twenty stools), 28 new painted pieces, things to sit, lie and
+  stand on, a round rug, and pillars, a stairwell, trees and bushes. From level 4 up many
+  houses are L-, T-, U- or Z-shaped, with a garden around them. Levels 3 to 6 get new
+  boards: a half-finished board there starts again; solved stays solved.
 - All furniture, rugs and props on room boards are drawn in painted colours instead of
   brown wood. Same objects in the same places.
 - The frame around a room board is a painted frame in the same style, one per world

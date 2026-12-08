@@ -14,6 +14,7 @@ import {
   OUDERWETS, MODERNE_WERELDEN, voorzetselVan,
   rekwisietenVoor, TYPE_VAN_TEKENING, REKWISIETTYPEN, RIJDIEREN_VAN_PLEK,
   KLEED_VAN_MAAT, VAKER, REKWISIETEN_VAN,
+  architectuurVoor,
 } from '../src/content/kamersoorten.js';
 import { GESLACHT_VAN } from '../src/content/namen.js';
 import { readFileSync } from 'node:fs';
@@ -246,6 +247,19 @@ for (const sleutel of kleedTekeningen) {
 for (const [sleutel, type] of Object.entries(TYPE_VAN_TEKENING)) {
   if (!GESCHILDERD[sleutel]) meld('TYPE ZONDER TEKENING', sleutel);
   if (!REKWISIETTYPEN[type]) meld('ONBEKEND REKWISIETTYPE', `${sleutel} -> ${type}`);
+}
+
+// De pilaren en het trapgat (specs/believable-rooms.md, deel D): elk een
+// tekening, en in een wereld van nu nooit de Griekse zuil.
+for (const w of WORLDS) {
+  for (const soort of Object.keys(MEUBELS_VAN)) {
+    for (const [naam, sleutel, max] of architectuurVoor(soort, w.id)) {
+      gebruikteSleutels.add(sleutel);
+      if (!GESCHILDERD[sleutel]) meld('OBSTAKEL ZONDER TEKENING', `${w.id}/${soort}: ${naam} -> ${sleutel}`);
+      if (!(max >= 1)) meld('OBSTAKEL ZONDER PLAFOND', `${soort}: ${naam}`);
+      if (MODERNE_WERELDEN.includes(w.id) && sleutel === 'pilaar') meld('ZUIL IN MODERNE WERELD', `${w.id}/${soort}`);
+    }
+  }
 }
 
 for (const sleutel of Object.keys(GESCHILDERD)) {

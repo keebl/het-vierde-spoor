@@ -38,8 +38,11 @@ import { oplossingInStappen } from '../content/redeneer-text.js';
 // Versie 3 (fase C, deel 1, 2026-12-06) verschoof alleen niveau drie en
 // hoger: op niveau een en twee (en de padstappen van vijf en zes) is een
 // stand van versie 2 nog gewoon hetzelfde bord.
-const BORDVERSIE = 3;
-const NOG_GELDIG = (puzzle, versie) => versie === 2 && puzzle.niveau <= 2;
+//
+// Versie 4 (geloofwaardige kamers, 2026-12-08) verschoof weer alleen niveau
+// drie en hoger: de kleine borden houden hun inrichting en hun vorm.
+const BORDVERSIE = 4;
+const NOG_GELDIG = (puzzle, versie) => (versie === 2 || versie === 3) && puzzle.niveau <= 2;
 
 function bewaardeStand(puzzle) {
   const saved = loadProgress(puzzle.id) ?? {};

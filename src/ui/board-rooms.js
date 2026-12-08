@@ -127,6 +127,22 @@ const LICHTBRONNEN = new Set([
 // bord, geen nieuwe (spec: "rugs use the world's palette"). Welk dessin er
 // ligt volgt uit de maat van het kleed (KLEED_VAN_MAAT in kamersoorten.js),
 // dus hetzelfde dessin is op elk bord even groot (specs/rug-variety.md).
+// Wat er buiten het huis ligt, waar een hap uit het bord is
+// (specs/believable-rooms.md, deel C). Een tuin, behalve waar een tuin
+// onzin is: rond een ruimteschip is het ruimte, onder de grond is het rots.
+const BUITENGROND = {
+  standaard: { vul: '#9fcf78', dessin: 'gras' },
+  kerst: { vul: '#eef3f6', dessin: 'sneeuw' },
+  noir: { vul: '#76808c', dessin: 'steen' },
+  escaperoom: { vul: '#b9b4a8', dessin: 'steen' },
+  station: { vul: '#2b2f52', dessin: 'beton' },
+  ruimteschip: { vul: '#2b2f52', dessin: 'beton' },
+  catacomben: { vul: '#8c8678', dessin: 'steen' },
+  stad: { vul: '#b9b4a8', dessin: 'steen' },
+  kantoor: { vul: '#b9b4a8', dessin: 'steen' },
+  ziekenhuis: { vul: '#b9b4a8', dessin: 'steen' },
+};
+
 const KLEEDDESSIN = {
   // 2026-12-07 (specs/lively-furniture.md): de kleuren van de geverfde
   // meubels, niet meer de gedempte bordkleuren - een kleed is het grootste
@@ -135,6 +151,10 @@ const KLEEDDESSIN = {
   kleedstreep: { grond: '#ec6a9c', rand: '#fff4de', motief: 'streep', strepen: ['#f0b62a', '#3b82d9', '#f0b62a'] },
   kleedruit: { grond: '#3b82d9', rand: '#fff4de', motief: 'blokjes', accent: '#f0b62a' },
   kleedlappen: { grond: '#fff4de', rand: '#fff4de', motief: 'lappen', banen: ['#e8578f', '#3b82d9', '#f0b62a', '#2fa36b', '#4fc4a8'] },
+  // Het ronde kleed (specs/believable-rooms.md) is rond en heeft een
+  // medaillon: dat laat zich niet uit rechthoeken opbouwen, dus het is een
+  // geschilderde tekening, over zijn drie bij drie vakjes uitgerekt.
+  kleedrond: { geschilderd: true },
 };
 
 function tekenKleed(ouder, d, x0, y0, b, h) {
@@ -239,6 +259,10 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   const kol = (i) => i % n;
   const kamer = (i) => puzzle.kamerVan[i];
   const idx = (r, c) => r * n + c;
+  // Buiten het huis (specs/believable-rooms.md, deel C): geen vloer, geen
+  // raster, geen klikvak. Daar ligt het blad van het bord.
+  const leeg = (i) => !!puzzle.leeg?.[i];
+  const buitenHuis = (r, c) => r < 0 || c < 0 || r >= n || c >= n || leeg(idx(r, c));
   // Een vakje waar een figuur zou kunnen staan: alles behalve een blok. Op
   // een stoel, een bed, een kleed of een paard kan wel iemand
   // (specs/props-and-either-clues.md).
@@ -278,6 +302,7 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
 
   const vloer = el('g');
   for (let i = 0; i < n * n; i++) {
+    if (leeg(i)) continue;
     const v = vloerVanKamer(i);
     // Elk vakje zijn eigen tint. Niet zichtbaar als je ernaar zoekt, wel
     // zodra je het weglaat: dan is het weer een vlak.
@@ -291,11 +316,55 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
     }));
   }
 
+  // Buiten het huis: een tuin, of wat er in deze wereld om het gebouw heen
+  // ligt. Leeg papier las als een gat in het bord, niet als een hoek die het
+  // huis niet heeft (specs/believable-rooms.md, deel C). Met de schaduw van
+  // de buitenmuur erop, zodat het huis erboven uitsteekt.
+  // De bomen en struiken in de tuin komen pas bij de meubels: anders vallen
+  // ze onder de muurschaduw.
+  const tuinGroen = [];
+  if (puzzle.leeg) {
+    const grond = BUITENGROND[puzzle.world?.id] ?? BUITENGROND.standaard;
+    for (let i = 0; i < n * n; i++) {
+      if (!leeg(i)) continue;
+      const toon = 0.94 + ((i * 2654435761) % 120) / 1000;
+      vloer.append(el('rect', { x: x(kol(i)), y: y(rij(i)), width: CEL, height: CEL, fill: schuif(grond.vul, toon) }));
+      vloer.append(el('rect', {
+        x: x(kol(i)), y: y(rij(i)), width: CEL, height: CEL, fill: `url(#dessin-${grond.dessin})`, opacity: 0.45,
+      }));
+      const r = rij(i);
+      const c = kol(i);
+      const SCH = 14;
+      const binnen = (rr, cc) => rr >= 0 && cc >= 0 && rr < n && cc < n && !leeg(idx(rr, cc));
+      if (binnen(r - 1, c)) vloer.append(el('rect', { x: x(c), y: y(r), width: CEL, height: SCH, fill: 'url(#wandrand-n)' }));
+      if (binnen(r, c - 1)) vloer.append(el('rect', { x: x(c), y: y(r), width: SCH, height: CEL, fill: 'url(#wandrand-w)' }));
+      if (binnen(r + 1, c)) vloer.append(el('rect', { x: x(c), y: y(r + 1) - SCH, width: CEL, height: SCH, fill: 'url(#wandrand-z)' }));
+      if (binnen(r, c + 1)) vloer.append(el('rect', { x: x(c + 1) - SCH, y: y(r), width: SCH, height: CEL, fill: 'url(#wandrand-o)' }));
+      // Een kale grasvlakte van dertig vakjes is geen tuin. Op ongeveer de
+      // helft van de vakjes wat er buiten ligt: bloemen, steentjes, blad.
+      // Klein en uit het midden, zoals de aankleding binnen.
+      // Hier en daar een boom of een struik (een op de vijf vakjes, niet
+      // tegen de muur), de rest bloemen en steentjes.
+      if (grond.dessin !== 'gras') continue;
+      const lot = Math.abs(beving(i * 5, 7));
+      const tegenMuur = binnen(r - 1, c) || binnen(r + 1, c) || binnen(r, c - 1) || binnen(r, c + 1);
+      if (lot > 0.4 && !tegenMuur) {
+        tuinGroen.push([i, lot > 0.46 ? 'boom' : 'struik']);
+      } else if (lot > 0.15) {
+        const mx = x(c) + CEL / 2 + beving(i, 3) * CEL * 0.4;
+        const my = y(r) + CEL / 2 + beving(3, i) * CEL * 0.4;
+        const g = el('g', { transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)}) scale(0.85) translate(${(-mx).toFixed(1)} ${(-my).toFixed(1)})` });
+        tekenAankleding(g, 'buiten', mx, my, CEL, i);
+        vloer.append(g);
+      }
+    }
+  }
+
   // Sleetplekken en vlekken. Vast per vakje, dus ze springen niet rond bij
   // elke klik - en ze blijven schaars, anders wordt het rommelig.
   for (let i = 0; i < n * n; i++) {
     const ruis = (i * 2654435761) % 1000;
-    if (ruis > 240) continue;
+    if (ruis > 240 || leeg(i)) continue;
     const vx = x(kol(i)) + 14 + (ruis % 40);
     const vy = y(rij(i)) + 16 + ((ruis * 7) % 40);
     vloer.append(el('ellipse', {
@@ -313,6 +382,7 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   const DIEP = 19;
   const wand = el('g', { class: 'wandschaduw' });
   for (let i = 0; i < n * n; i++) {
+    if (leeg(i)) continue;
     const r = rij(i);
     const c = kol(i);
     const anders = (rr, cc) =>
@@ -453,8 +523,13 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   // dan beeft hij ook per vakje, en dat leest als met de hand getrokken.
   for (let k = 1; k < n; k++) {
     for (let j = 0; j < n; j++) {
-      raster.append(el('path', { d: schetspad(x(k), y(j), x(k), y(j + 1), 1.5), class: 'vakjeslijn' }));
-      raster.append(el('path', { d: schetspad(x(j), y(k), x(j + 1), y(k), 1.5), class: 'vakjeslijn' }));
+      // Langs en buiten het huis geen naad: daar staat de buitenmuur, of niets.
+      if (!leeg(idx(j, k - 1)) && !leeg(idx(j, k))) {
+        raster.append(el('path', { d: schetspad(x(k), y(j), x(k), y(j + 1), 1.5), class: 'vakjeslijn' }));
+      }
+      if (!leeg(idx(k - 1, j)) && !leeg(idx(k, j))) {
+        raster.append(el('path', { d: schetspad(x(j), y(k), x(j + 1), y(k), 1.5), class: 'vakjeslijn' }));
+      }
     }
   }
   svg.append(raster);
@@ -502,19 +577,42 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
     const c = kol(i);
     const rechts = c < n - 1 ? i + 1 : null;
     const onder = r < n - 1 ? i + n : null;
-    if (rechts != null && kamer(i) !== kamer(rechts)) muurVert(x(c + 1), y(r), y(r + 1));
-    if (onder != null && kamer(i) !== kamer(onder)) muurHor(x(c), x(c + 1), y(r + 1));
+    if (rechts != null && kamer(i) !== kamer(rechts) && !leeg(i) && !leeg(rechts)) muurVert(x(c + 1), y(r), y(r + 1));
+    if (onder != null && kamer(i) !== kamer(onder) && !leeg(i) && !leeg(onder)) muurHor(x(c), x(c + 1), y(r + 1));
   }
   svg.append(muren);
 
   // De buitenmuur: dezelfde opbouw, maar helemaal rond.
   const buiten = el('g');
-  const hoeken = [
+  const hoeken = puzzle.leeg ? buitenmuurLijnen() : [
     [x(0), y(0), x(n), y(0)],
     [x(n), y(0), x(n), y(n)],
     [x(n), y(n), x(0), y(n)],
     [x(0), y(n), x(0), y(0)],
   ];
+  // Een huis met een hap eruit: de buitenmuur loopt langs elk stuk rand waar
+  // binnen aan de ene kant en buiten aan de andere kant ligt. Aaneengesloten
+  // stukken op één lijn worden één streek, anders beeft hij per vakje.
+  function buitenmuurLijnen() {
+    const lijnen = [];
+    for (let r = 0; r <= n; r++) {
+      let start = null;
+      for (let c = 0; c <= n; c++) {
+        const muur = c < n && (buitenHuis(r - 1, c) !== buitenHuis(r, c));
+        if (muur && start == null) start = c;
+        if (!muur && start != null) { lijnen.push([x(start), y(r), x(c), y(r)]); start = null; }
+      }
+    }
+    for (let c = 0; c <= n; c++) {
+      let start = null;
+      for (let r = 0; r <= n; r++) {
+        const muur = r < n && (buitenHuis(r, c - 1) !== buitenHuis(r, c));
+        if (muur && start == null) start = r;
+        if (!muur && start != null) { lijnen.push([x(c), y(start), x(c), y(r)]); start = null; }
+      }
+    }
+    return lijnen;
+  }
   for (const [ax, ay, bx, by] of hoeken) {
     const d = schetspad(ax, ay, bx, by, 1.6);
     buiten.append(el('path', { d, class: 'buitenmuur-voet' }));
@@ -529,8 +627,10 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
     const lang = CEL * 0.56;
     const dik = 9;
     const hor = kant === 'n' || kant === 'z';
-    const mx = kant === 'w' ? x(0) : kant === 'o' ? x(n) : x(c) + CEL / 2;
-    const my = kant === 'n' ? y(0) : kant === 'z' ? y(n) : y(r) + CEL / 2;
+    // Aan de muur van het eigen vakje: op een vierkant huis is dat de rand
+    // van het bord, bij een hap uit het huis de muur langs de hap.
+    const mx = kant === 'w' ? x(c) : kant === 'o' ? x(c + 1) : x(c) + CEL / 2;
+    const my = kant === 'n' ? y(r) : kant === 'z' ? y(r + 1) : y(r) + CEL / 2;
     const b = hor ? lang : dik;
     const h = hor ? dik : lang;
     const g = el('g', { class: 'raam' });
@@ -664,7 +764,17 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
     const k0 = Math.min(...cellen.map(kol));
     const h = Math.max(...cellen.map(rij)) - r0 + 1;
     const b = Math.max(...cellen.map(kol)) - k0 + 1;
+    if (KLEEDDESSIN[puzzle.meubelIconen[m]].geschilderd) {
+      const maat = Math.min(b, h) * CEL - KLEEDMARGE;
+      tekenMeubel(spullen, puzzle.meubelIconen[m], {
+        x: x(k0) + (b * CEL - maat) / 2, y: y(r0) + (h * CEL - maat) / 2, grootte: maat,
+      });
+      continue;
+    }
     tekenKleed(spullen, KLEEDDESSIN[puzzle.meubelIconen[m]], x(k0) + KLEEDMARGE, y(r0) + KLEEDMARGE, b * CEL - 2 * KLEEDMARGE, h * CEL - 2 * KLEEDMARGE);
+  }
+  for (const [i, wat] of tuinGroen) {
+    tekenMeubel(spullen, wat, { x: x(kol(i)) + 4, y: y(rij(i)) + 2, grootte: CEL - 8 });
   }
   for (let i = 0; i < n * n; i++) {
     const m = puzzle.meubelOp[i];
@@ -831,6 +941,7 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   // ------------------------------------------------------------ klikvlak
   const klik = el('g');
   for (let i = 0; i < n * n; i++) {
+    if (leeg(i)) continue;
     const vak = el('rect', {
       x: x(kol(i)), y: y(rij(i)), width: CEL, height: CEL,
       class: 'klikvak', 'data-cel': i,
