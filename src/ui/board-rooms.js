@@ -10,7 +10,7 @@
 
 import { tekenIcoon } from './icons.js';
 import { tekenGeschilderd, meng, zetWereldstof } from './geschilderd.js';
-import { tekenBordrand, tekenBordhangers } from './bordrand.js';
+import { tekenBordrand, tekenBordhangers, bladVan } from './bordrand.js';
 import { GESCHILDERD } from './meubelkunst-geschilderd.js';
 import { tekenPersoon, tekenMerk, slachtofferElement } from './personenkunst-geschilderd.js';
 import { icoonVan } from '../content/iconen.js';
@@ -37,8 +37,8 @@ const el = (naam, attrs = {}) => {
 };
 
 const CEL = 76;
-// De lijst om het bord. Zie src/ui/bordrand.js: per wereld een hele nacht,
-// met verte, gebladerte en licht erin.
+// De lijst om het bord. Zie src/ui/bordrand.js: per wereld een geschilderde
+// lijst in de stijl van de meubels (de oude nachtranden staan er nog).
 //
 // Hij was vierentwintig breed, en dat was de reden dat er niets op kon
 // staan: een derde van een vakje is ruimte voor een streep, niet voor een
@@ -128,10 +128,13 @@ const LICHTBRONNEN = new Set([
 // ligt volgt uit de maat van het kleed (KLEED_VAN_MAAT in kamersoorten.js),
 // dus hetzelfde dessin is op elk bord even groot (specs/rug-variety.md).
 const KLEEDDESSIN = {
-  kleedperzisch: { grond: '#b8452f', rand: '#e9b949', motief: 'ruit', accent: '#2f5fa8' },
-  kleedstreep: { grond: '#3f8f5a', rand: '#f3ead2', motief: 'streep', accent: '#2f5fa8' },
-  kleedruit: { grond: '#2f5fa8', rand: '#f3ead2', motief: 'blokjes', accent: '#f3ead2' },
-  kleedlappen: { grond: '#f3ead2', rand: '#f3ead2', motief: 'lappen', banen: ['#b8452f', '#2f5fa8', '#e9b949', '#3f8f5a'] },
+  // 2026-12-07 (specs/lively-furniture.md): de kleuren van de geverfde
+  // meubels, niet meer de gedempte bordkleuren - een kleed is het grootste
+  // gekleurde vlak in een kamer, en het was het bruinste.
+  kleedperzisch: { grond: '#d9483f', rand: '#f0b62a', motief: 'ruit', accent: '#3b82d9', hart: '#ec6a9c' },
+  kleedstreep: { grond: '#ec6a9c', rand: '#fff4de', motief: 'streep', strepen: ['#f0b62a', '#3b82d9', '#f0b62a'] },
+  kleedruit: { grond: '#3b82d9', rand: '#fff4de', motief: 'blokjes', accent: '#f0b62a' },
+  kleedlappen: { grond: '#fff4de', rand: '#fff4de', motief: 'lappen', banen: ['#e8578f', '#3b82d9', '#f0b62a', '#2fa36b', '#4fc4a8'] },
 };
 
 function tekenKleed(ouder, d, x0, y0, b, h) {
@@ -144,11 +147,17 @@ function tekenKleed(ouder, d, x0, y0, b, h) {
     const cy = y0 + h / 2;
     const rx = Math.min(b, h) * 0.3;
     g.append(el('path', { d: `M ${cx} ${cy - rx} L ${cx + rx} ${cy} L ${cx} ${cy + rx} L ${cx - rx} ${cy} Z`, fill: d.accent, stroke: d.rand, 'stroke-width': 2 }));
-  } else if (d.motief === 'streep') {
-    for (let t = 0.3; t < 0.75; t += 0.2) {
-      if (b >= h) g.append(el('rect', { x: x0 + 9, y: y0 + h * t - 3, width: b - 18, height: 6, fill: d.rand }));
-      else g.append(el('rect', { x: x0 + b * t - 3, y: y0 + 9, width: 6, height: h - 18, fill: d.rand }));
+    const ri = rx * 0.45;
+    g.append(el('path', { d: `M ${cx} ${cy - ri} L ${cx + ri} ${cy} L ${cx} ${cy + ri} L ${cx - ri} ${cy} Z`, fill: d.hart }));
+    for (const [hx, hy] of [[x0 + 14, y0 + 14], [x0 + b - 14, y0 + 14], [x0 + 14, y0 + h - 14], [x0 + b - 14, y0 + h - 14]]) {
+      g.append(el('path', { d: `M ${hx} ${hy - 4} L ${hx + 4} ${hy} L ${hx} ${hy + 4} L ${hx - 4} ${hy} Z`, fill: d.rand }));
     }
+  } else if (d.motief === 'streep') {
+    d.strepen.forEach((kleur, i) => {
+      const t = 0.3 + i * 0.2;
+      if (b >= h) g.append(el('rect', { x: x0 + 9, y: y0 + h * t - 3, width: b - 18, height: 6, fill: kleur }));
+      else g.append(el('rect', { x: x0 + b * t - 3, y: y0 + 9, width: 6, height: h - 18, fill: kleur }));
+    });
   } else if (d.motief === 'lappen') {
     // Banen dwars op de lange kant, elke baan een andere lap.
     const lang = Math.max(b, h);
@@ -213,6 +222,8 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   svg.append(el('rect', {
     x: LUCHT_ZIJ, y: LUCHT_BOVEN, width: bordB, height: bordH,
     rx: 12, class: 'bordblad',
+    // Alleen met lijst: zonder lijst blijft het smalle kader van de wereld.
+    style: metRand && bladVan(puzzle.world?.id) ? `--blad: ${bladVan(puzzle.world?.id)}` : null,
   }));
 
   if (metRand) {

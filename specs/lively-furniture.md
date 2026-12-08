@@ -1,6 +1,6 @@
 # Spec: lively base furniture (trial of ten) and honest zoo and Regenstad pieces
 
-Status: draft, waiting for Guus
+Status: approved (Guus, 2026-12-07: "akkoord"); trial approved the same evening, extension below
 Date: 2026-12-06
 
 ## Goal
@@ -121,3 +121,27 @@ board size (44 and 68 px), plus one landhuis board with the new pieces in place.
   `kamersoorten.js`, the later pull request rebases.
 - **Her taste is the measure.** If she does not pick the new ten, step two does not start;
   the next lever is then the outline and the board light, not more drawings.
+
+## Extension (Guus, 2026-12-07 evening)
+Guus on the trial: "Echt veel leuker maar de rest moet ook op de schop, de kleedjes en
+andere items die je toont in de puzzels en de randen van de puzzels." And: "pas eerst alles
+aan en dan pas live zetten". So the trial is accepted, and:
+
+1. **The other 76 base drawings** in the same style, in batches per room kind: zaal,
+   bibliotheek, gang, slaapkamer and the rest of keuken; kelder, werkplaats, laboratorium,
+   sterrenwacht; buiten, serre, grafkelder, bad. Same rules as table A (same object, same
+   footprint, colour from painted surfaces, one focal detail, world mapping).
+2. **Rugs and props** (`REKWISIETEN_VAN`, `KLEED_VAN_MAAT`, ridden props): the four rugs, the
+   doormat, the moss mat, the stool, hammock, swing, bicycle and the animals.
+3. **Board frames** (`bordrand.js`, one per world): in the new style. How Draw Things is used
+   is an open decision; the "no image files" rule stands until Guus decides otherwise.
+   Starts with a trial of two worlds (landhuis, kerst).
+
+   Done 2026-12-07: Guus chose to use Draw Things only for examples (redrawn in code, no
+   image files). The trial (landhuis, kerst) was approved without them ("ja hartstikke
+   leuk zo"), and the other 15 follow the same recipe (`lijstVan` in `bordrand.js`):
+   mitred painted strips with an ink line, a repeating motif, a medallion on each side,
+   a block in each corner, and a light strip under the row and column letters.
+
+Everything stays on PR #70; nothing goes live until all three are done and `npm run
+check:all` is green. The modern worlds' own drawings stay as they are.

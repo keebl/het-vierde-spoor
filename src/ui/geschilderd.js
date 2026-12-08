@@ -95,6 +95,23 @@ export const STOFFEN = {
   kunststofwit: { kern: '#e9eef3', koel: '#3a4662', warm: '#ffffff', rand: 0.9 },
   scherm: { kern: '#2368d8', koel: '#0a1440', warm: '#aef4ff', rand: 1 },
   neon: { kern: '#c043ff', koel: '#3a0a5a', warm: '#ffd8ff', rand: 1 },
+  // Geverfd en gelakt hout (specs/lively-furniture.md). De basisset was bijna
+  // helemaal donker hout, en daardoor bruin in plaats van ouderwets: ook het
+  // fornuis en de boekenkast. Een geschilderde boerenkast, een emaille
+  // fornuis en een pastel koelkast horen net zo goed in een huis van toen,
+  // en daar kijkt een kind wel naar. Lak heeft geen nerf, wel glans.
+  lakmint: { kern: '#4fc4a8', koel: '#0f3a3a', warm: '#d4fff0', rand: 0.7 },
+  lakblauw: { kern: '#3b82d9', koel: '#101c4a', warm: '#c8e6ff', rand: 0.7 },
+  lakgeel: { kern: '#f0b62a', koel: '#5a2a0c', warm: '#fff2b8', rand: 0.7 },
+  lakroze: { kern: '#ec6a9c', koel: '#4a1030', warm: '#ffd6e8', rand: 0.7 },
+  lakrood: { kern: '#e0453a', koel: '#4a0e1c', warm: '#ffc0a8', rand: 0.7 },
+  lakpastel: { kern: '#f4a9c6', koel: '#5a2a44', warm: '#fff0f6', rand: 0.8 },
+  berk: { kern: '#e2b878', koel: '#4a2a2a', warm: '#fff0cc', rand: 0.5, textuur: 'nerf' },
+  stofmosterd: { kern: '#e0a020', koel: '#4a200c', warm: '#ffe6a0', rand: 0.3, textuur: 'weefsel' },
+  stofroze: { kern: '#e8578f', koel: '#3e0c2c', warm: '#ffc8de', rand: 0.3, textuur: 'weefsel' },
+  // Cognac leer: glanst een beetje, geen weefsel. "De leren fauteuil" moet
+  // van leer blijven, ook als hij geel wordt.
+  leer: { kern: '#d89a2c', koel: '#4a1e10', warm: '#ffe2a6', rand: 0.6 },
 };
 
 // -------------------------------------------------------- stof per wereld

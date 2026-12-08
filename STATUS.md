@@ -299,12 +299,14 @@ standing guidance rather than state moved to `CLAUDE.md`.
    verdict; the closing lines are a draft and can be tuned after she has seen them.
 4. **Keyboard and screen reader.** Board cells are `rect` elements without focus, so the
    game cannot be played without a mouse.
-5. **Modernise the base furniture set.** Done for the present-day worlds (see Recent
-   decisions, 2026-11-10). The base set itself is still a 1930s manor (hearth, grand piano,
-   steamer trunk, coal bunker), which is right for the manor, Christmas, Halloween, the
-   academy and Regenstad. Redrawing it is direction 2 of `specs/visual-liveliness.md` and a
-   decision of its own, because it touches every world. The lesson stands either way: if a
-   drawing lies, draw it. A world layer can rename things, not redraw them.
+5. **Lively look: furniture, rugs, props and frames (PR #70, not live).** Guus chose
+   (2026-12-06) livelier drawings of the same objects (`specs/lively-furniture.md`), liked
+   the trial and asked for everything in that style (2026-12-07). All base furniture, the
+   rugs and props, and the 17 board frames are redrawn; the frames are painted frames
+   (`LIJSTEN` in `src/ui/bordrand.js`), the old night frames stay as `NACHTRANDEN`. The
+   old ten furniture drawings stay in `src/ui/meubelkunst-1930.js` for `vergelijk.html`.
+   Goes live only on Guus's word. Still lying: in `dierentuin` "de stapel balen stro" is
+   a log pile, "de grill"/"de ijsvitrine" are the stove and fridge.
 6. **Error monitoring with Sentry** (owner's choice, 2026-11-14). Owner, in the Sentry
    console: create a project on the free Developer plan, platform "Browser JavaScript",
    name `reconstructie`, and set Settings → Security & Privacy → "Data Scrubber" and

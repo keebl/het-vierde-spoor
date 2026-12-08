@@ -145,6 +145,13 @@ function kwast(g, L, d, zaad, kant = 'boven') {
       d: pad, stroke: kleur, 'stroke-width': dik, 'stroke-linecap': 'round', fill: 'none',
       opacity: o === 1 ? null : o,
     }),
+    // Een geschilderd vlak met een omtrek, zoals de meubels: vulling en
+    // inktlijn in één. De nachtranden hebben geen omtrek nodig, want daar
+    // is licht het onderwerp; de lijsten wel, want daar is het de vorm.
+    vorm: (pad, kleur, lijn = INKT, dik = 2, o = 1) => bij('path', {
+      d: pad, fill: kleur, stroke: lijn, 'stroke-width': dik, 'stroke-linejoin': 'round',
+      opacity: o === 1 ? null : o,
+    }),
     stip: (x, y, r, kleur, o = 1) => bij('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r, fill: kleur, opacity: o === 1 ? null : o }),
     ovaal: (x, y, rx, ry, kleur, o = 1) => bij('ellipse', { cx: x.toFixed(1), cy: y.toFixed(1), rx, ry, fill: kleur, opacity: o === 1 ? null : o }),
 
@@ -268,7 +275,7 @@ function kwast(g, L, d, zaad, kant = 'boven') {
 // lantaarn op beige is een gele vlek; dezelfde lantaarn op nachtblauw is een
 // lantaarn.
 
-export const RANDSTIJLEN = {
+const NACHTRANDEN = {
   // Het Verstilde Woud bij nacht.
   //
   // Dit is geen patroon maar een plaat: vier kanten die samen een scene
@@ -3256,8 +3263,720 @@ export const RANDSTIJLEN = {
   },
 };
 
-// Geen wereld herkend? Dan het landhuis: donker hout doet nergens pijn.
+// --------------------------------------------------- de geschilderde lijsten
+//
+// Guus, 2026-12-07, toen de meubels in de nieuwe stijl stonden: "de randen
+// moeten gewoon ook meer in de nieuwe stijl, die zijn nog niet heel mooi
+// getekend". Naast de nieuwe meubels - gelakt, fel, met een inktlijn erom -
+// las de nacht als iets uit een ander spel: donker, klein van detail, en
+// wat er gloeide was op telefoonmaat een vlek. De nacht was het antwoord op
+// "meer leven" toen alles nog bruin was; nu de meubels zelf leven, vecht hij
+// ermee.
+//
+// Een lijst is daarom weer een lijst, maar dan geschilderd zoals de meubels:
+//   - Stroken in verstek, elk een gelakte kleur met een inktlijn erom, zoals
+//     een echte lijst met profiel. De verstek is geen sier: zonder lopen de
+//     stroken van twee kanten in de hoek over elkaar heen en wordt het
+//     geruit.
+//   - Licht van linksboven, net als bij de meubels: op de boven- en
+//     linkerkant glanst de buitenrand, op de rechter- en onderkant de
+//     binnenrand. Eén lichtrichting voor alles, anders lijkt het bord te
+//     kantelen.
+//   - Eén ding om naar te kijken per kant (een hartje, een ster), en een
+//     motief eromheen dat rustig herhaalt. Niet meer: het bord is de puzzel.
+//   - De opening is recht. De golvende binnenrand hoorde bij de nacht, waar
+//     niets recht mocht zijn; naast een gelakte lijst leest hij als slordig
+//     zagen.
+
+const INKT = '#2b1d2e';
+const verlicht = (kant) => (kant === 'rechts' || kant === 'onder' ? 'binnen' : 'buiten');
+
+// Eén strook profiel, in verstek, met glans aan de kant waar het licht valt.
+function strook(b, y0, y1, kleur, lijn) {
+  const { L } = b;
+  const f = (v) => v.toFixed(1);
+  b.vorm(`M${f(y0)} ${f(y0)} H${f(L - y0)} L${f(L - y1)} ${f(y1)} H${f(y1)} Z`, kleur, INKT, lijn);
+  const h = y1 - y0;
+  const [gy, sy] = verlicht(b.kant) === 'buiten' ? [y0 + h * 0.26, y1 - h * 0.22] : [y1 - h * 0.26, y0 + h * 0.22];
+  if (h > lijn * 3) {
+    b.streek(`M${f(gy + h)} ${f(gy)} H${f(L - gy - h)}`, meng(kleur, '#ffffff', 0.55), Math.max(0.8, h * 0.16), 0.75);
+    b.streek(`M${f(sy + h)} ${f(sy)} H${f(L - sy - h)}`, meng(kleur, '#000000', 0.28), Math.max(0.8, h * 0.14), 0.45);
+  }
+}
+
+// Een madeliefje, rond (x, y). Rond van zichzelf, dus het hoeft niet rechtop.
+function madelief(b, x, y, r, blad, hart, lijn) {
+  for (let i = 0; i < 5; i++) {
+    const a = (i * 72 - 90) * Math.PI / 180;
+    const px = x + Math.cos(a) * r * 0.55;
+    const py = y + Math.sin(a) * r * 0.55;
+    b.g.append(el('ellipse', {
+      cx: px.toFixed(1), cy: py.toFixed(1), rx: (r * 0.5).toFixed(1), ry: (r * 0.3).toFixed(1),
+      transform: `rotate(${i * 72} ${px.toFixed(1)} ${py.toFixed(1)})`,
+      fill: blad, stroke: INKT, 'stroke-width': lijn * 0.7,
+    }));
+  }
+  b.g.append(el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: (r * 0.34).toFixed(1), fill: hart, stroke: INKT, 'stroke-width': lijn * 0.7 }));
+  b.stip(x - r * 0.1, y - r * 0.12, r * 0.12, '#ffffff', 0.8);
+}
+
+// Een hartje rond de oorsprong, punt naar beneden. Alleen binnen rechtop().
+const hartpad = (r) => {
+  const f = (v) => (v * r).toFixed(1);
+  return `M0 ${f(0.85)} C${f(-1.35)} ${f(-0.05)} ${f(-0.85)} ${f(-1.15)} 0 ${f(-0.4)} C${f(0.85)} ${f(-1.15)} ${f(1.35)} ${f(-0.05)} 0 ${f(0.85)} Z`;
+};
+
+// Een ster met vijf punten rond de oorsprong.
+const sterpad = (r) => {
+  let p = '';
+  for (let i = 0; i < 10; i++) {
+    const a = (i * 36 - 90) * Math.PI / 180;
+    const rr = i % 2 ? r * 0.45 : r;
+    p += `${i ? 'L' : 'M'}${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)} `;
+  }
+  return `${p}Z`;
+};
+
+// ------------------------------------------------- het kleine goed
+//
+// Wat er op de lijsten staat, elk rond de oorsprong met -y omhoog en `r` als
+// halve hoogte. Ze worden altijd binnen rechtop() getekend, zodat een
+// pompoen op de onderkant niet op zijn kop ligt. Eén regel voor allemaal:
+// een inktlijn erom en een witte glansstip linksboven, net als de meubels.
+const f1 = (v) => v.toFixed(1);
+const rondje = (o, x, y, r, kleur, lijn) => o.g.append(el('circle', {
+  cx: f1(x), cy: f1(y), r: f1(r), fill: kleur, stroke: INKT, 'stroke-width': lijn,
+}));
+const glim = (o, x, y, r) => o.stip(x, y, r, '#ffffff', 0.85);
+
+const DINGEN = {
+  hart(o, r, lijn, kl = '#ec6a9c') {
+    o.vorm(hartpad(r), kl, INKT, lijn * 0.7);
+    glim(o, -r * 0.42, -r * 0.35, r * 0.2);
+  },
+  ster(o, r, lijn, kl = '#f0b62a') {
+    o.vorm(sterpad(r), kl, INKT, lijn * 0.7);
+    glim(o, -r * 0.18, -r * 0.3, r * 0.14);
+  },
+  madelief(o, r, lijn) { madelief(o, 0, 0, r, '#ffffff', '#f0b62a', lijn); },
+  paddenstoel(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.32)} ${f1(r)} L${f1(-r * 0.24)} 0 H${f1(r * 0.24)} L${f1(r * 0.32)} ${f1(r)} Z`, '#fff4de', INKT, lijn * 0.7);
+    o.vorm(`M${f1(-r)} ${f1(r * 0.05)} Q${f1(-r)} ${f1(-r)} 0 ${f1(-r)} Q${f1(r)} ${f1(-r)} ${f1(r)} ${f1(r * 0.05)} Z`, '#e0453a', INKT, lijn * 0.7);
+    for (const [x, y, rr] of [[-0.45, -0.35, 0.17], [0.15, -0.62, 0.14], [0.52, -0.22, 0.13]]) o.stip(x * r, y * r, rr * r, '#ffffff');
+  },
+  blaadjes(o, r) {
+    o.loof(0, r * 0.6, r * 1.3, r * 0.55, -120, '#2f8a5a');
+    o.loof(0, r * 0.6, r * 1.2, r * 0.5, -60, '#4fbf6a');
+  },
+  uil(o, r, lijn) {
+    o.vorm(`M0 ${f1(-r)} C${f1(r * 1.1)} ${f1(-r)} ${f1(r * 0.95)} ${f1(r)} 0 ${f1(r)} C${f1(-r * 0.95)} ${f1(r)} ${f1(-r * 1.1)} ${f1(-r)} 0 ${f1(-r)} Z`, '#b8743a', INKT, lijn * 0.7);
+    o.vorm(`M${f1(-r * 0.5)} ${f1(r * 0.85)} Q0 ${f1(-r * 0.1)} ${f1(r * 0.5)} ${f1(r * 0.85)} Z`, '#f3d6a0', 'none', 0);
+    for (const x of [-0.33, 0.33]) { rondje(o, x * r, -r * 0.35, r * 0.3, '#ffffff', lijn * 0.5); o.stip(x * r, -r * 0.33, r * 0.15, INKT); }
+    o.vorm(`M0 ${f1(-r * 0.12)} l${f1(-r * 0.1)} ${f1(r * 0.12)} h${f1(r * 0.2)} Z`, '#f0b62a', INKT, lijn * 0.4);
+  },
+  kaars(o, r, lijn) {
+    o.gloed(0, -r * 0.75, r * 0.35, '#ffd166', 0.7, 0);
+    o.vorm(`M${f1(-r * 0.25)} ${f1(-r * 0.4)} h${f1(r * 0.5)} v${f1(r * 1.3)} h${f1(-r * 0.5)} Z`, '#fff4de', INKT, lijn * 0.6);
+    o.vorm(`M0 ${f1(-r * 1.05)} q${f1(r * 0.22)} ${f1(r * 0.3)} 0 ${f1(r * 0.55)} q${f1(-r * 0.22)} ${f1(-r * 0.25)} 0 ${f1(-r * 0.55)} Z`, '#ffb020', INKT, lijn * 0.4);
+    o.vorm(`M${f1(-r * 0.45)} ${f1(r * 0.9)} h${f1(r * 0.9)} v${f1(r * 0.18)} h${f1(-r * 0.9)} Z`, '#f0b62a', INKT, lijn * 0.5);
+  },
+  bot(o, r, lijn) {
+    const k = r * 0.22;
+    o.vorm(`M${f1(-r * 0.7)} ${f1(-k * 0.6)} H${f1(r * 0.7)} V${f1(k * 0.6)} H${f1(-r * 0.7)} Z`, '#fff8ea', INKT, lijn * 0.6);
+    for (const x of [-0.8, 0.8]) for (const y of [-0.5, 0.5]) rondje(o, x * r, y * k * 1.6, k, '#fff8ea', lijn * 0.6);
+    o.vlak(`M${f1(-r * 0.7)} ${f1(-k * 0.55)} H${f1(r * 0.7)} V${f1(k * 0.55)} H${f1(-r * 0.7)} Z`, '#fff8ea');
+  },
+  schedel(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.85)} ${f1(-r * 0.1)} C${f1(-r * 0.9)} ${f1(-r * 1.1)} ${f1(r * 0.9)} ${f1(-r * 1.1)} ${f1(r * 0.85)} ${f1(-r * 0.1)} Q${f1(r * 0.8)} ${f1(r * 0.4)} ${f1(r * 0.45)} ${f1(r * 0.5)} V${f1(r * 0.85)} H${f1(-r * 0.45)} V${f1(r * 0.5)} Q${f1(-r * 0.8)} ${f1(r * 0.4)} ${f1(-r * 0.85)} ${f1(-r * 0.1)} Z`, '#fff8ea', INKT, lijn * 0.7);
+    for (const x of [-0.36, 0.36]) o.ovaal(x * r, -r * 0.1, r * 0.22, r * 0.26, '#6a3fc9');
+    o.vlak(`M0 ${f1(r * 0.18)} l${f1(-r * 0.1)} ${f1(r * 0.16)} h${f1(r * 0.2)} Z`, INKT);
+    glim(o, -r * 0.4, -r * 0.6, r * 0.12);
+  },
+  maan(o, r, lijn, kl = '#ffd14d') {
+    // Een sikkel is een cirkel min een cirkel. Twee bogen met dezelfde
+    // straal gaven een dunne lijn in plaats van een maan, dus de snijpunten
+    // worden hier echt uitgerekend.
+    const [cx, cy, r2] = [r * 0.5, -r * 0.3, r * 0.78];
+    const afst = Math.hypot(cx, cy);
+    const a = (r * r - r2 * r2 + afst * afst) / (2 * afst);
+    const h = Math.sqrt(r * r - a * a);
+    const [px, py] = [(a * cx) / afst, (a * cy) / afst];
+    const [ax, ay, bx, by] = [px - (h * cy) / afst, py + (h * cx) / afst, px + (h * cy) / afst, py - (h * cx) / afst];
+    o.vorm(`M${f1(ax)} ${f1(ay)} A${f1(r)} ${f1(r)} 0 1 1 ${f1(bx)} ${f1(by)} A${f1(r2)} ${f1(r2)} 0 0 0 ${f1(ax)} ${f1(ay)} Z`, kl, INKT, lijn * 0.6);
+  },
+  kristalbol(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.6)} ${f1(r)} L${f1(-r * 0.4)} ${f1(r * 0.55)} H${f1(r * 0.4)} L${f1(r * 0.6)} ${f1(r)} Z`, '#f0b62a', INKT, lijn * 0.6);
+    rondje(o, 0, -r * 0.15, r * 0.75, '#9fd8ff', lijn * 0.7);
+    o.stip(r * 0.15, -r * 0.05, r * 0.25, '#ec6a9c', 0.6);
+    glim(o, -r * 0.3, -r * 0.45, r * 0.18);
+  },
+  tovenaarshoed(o, r, lijn) {
+    o.vorm(`M${f1(-r)} ${f1(r * 0.75)} Q0 ${f1(r * 0.45)} ${f1(r)} ${f1(r * 0.75)} Q0 ${f1(r * 1.05)} ${f1(-r)} ${f1(r * 0.75)} Z`, '#6a3fc9', INKT, lijn * 0.7);
+    o.vorm(`M${f1(-r * 0.55)} ${f1(r * 0.65)} L${f1(r * 0.1)} ${f1(-r)} Q${f1(r * 0.35)} ${f1(-r * 0.6)} ${f1(r * 0.55)} ${f1(r * 0.65)} Z`, '#8b4dff', INKT, lijn * 0.7);
+    o.vorm(`M${f1(-r * 0.5)} ${f1(r * 0.4)} Q0 ${f1(r * 0.25)} ${f1(r * 0.52)} ${f1(r * 0.4)} L${f1(r * 0.54)} ${f1(r * 0.6)} Q0 ${f1(r * 0.45)} ${f1(-r * 0.54)} ${f1(r * 0.6)} Z`, '#f0b62a', INKT, lijn * 0.5);
+    o.vorm(sterpad(r * 0.2), '#ffd14d', INKT, lijn * 0.3);
+  },
+  pompoen(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.08)} ${f1(-r * 0.65)} q${f1(r * 0.05)} ${f1(-r * 0.3)} ${f1(r * 0.3)} ${f1(-r * 0.35)} l${f1(r * 0.04)} ${f1(r * 0.14)} q${f1(-r * 0.18)} ${f1(r * 0.05)} ${f1(-r * 0.18)} ${f1(r * 0.25)} Z`, '#2fa36b', INKT, lijn * 0.5);
+    for (const [x, rx] of [[-0.45, 0.55], [0.45, 0.55], [0, 0.6]]) {
+      o.g.append(el('ellipse', { cx: f1(x * r), cy: f1(r * 0.05), rx: f1(rx * r), ry: f1(r * 0.75), fill: '#ff8a12', stroke: INKT, 'stroke-width': lijn * 0.6 }));
+    }
+    glim(o, -r * 0.2, -r * 0.35, r * 0.13);
+  },
+  vleermuis(o, r, lijn) {
+    o.vorm(`M0 ${f1(-r * 0.3)} Q${f1(r * 0.5)} ${f1(-r * 0.8)} ${f1(r * 1.1)} ${f1(-r * 0.4)} Q${f1(r * 0.85)} ${f1(-r * 0.1)} ${f1(r * 0.75)} ${f1(r * 0.25)} Q${f1(r * 0.55)} 0 ${f1(r * 0.35)} ${f1(r * 0.25)} Q${f1(r * 0.2)} ${f1(r * 0.05)} 0 ${f1(r * 0.3)} Q${f1(-r * 0.2)} ${f1(r * 0.05)} ${f1(-r * 0.35)} ${f1(r * 0.25)} Q${f1(-r * 0.55)} 0 ${f1(-r * 0.75)} ${f1(r * 0.25)} Q${f1(-r * 0.85)} ${f1(-r * 0.1)} ${f1(-r * 1.1)} ${f1(-r * 0.4)} Q${f1(-r * 0.5)} ${f1(-r * 0.8)} 0 ${f1(-r * 0.3)} Z`, '#3a2a5a', INKT, lijn * 0.5);
+    for (const x of [-0.12, 0.12]) o.stip(x * r, -r * 0.1, r * 0.07, '#ffd14d');
+  },
+  spook(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.7)} ${f1(r * 0.9)} V${f1(-r * 0.2)} C${f1(-r * 0.7)} ${f1(-r * 1.1)} ${f1(r * 0.7)} ${f1(-r * 1.1)} ${f1(r * 0.7)} ${f1(-r * 0.2)} V${f1(r * 0.9)} L${f1(r * 0.35)} ${f1(r * 0.65)} L0 ${f1(r * 0.9)} L${f1(-r * 0.35)} ${f1(r * 0.65)} Z`, '#ffffff', INKT, lijn * 0.7);
+    for (const x of [-0.25, 0.25]) o.ovaal(x * r, -r * 0.25, r * 0.1, r * 0.15, INKT);
+    o.ovaal(0, r * 0.1, r * 0.12, r * 0.1, '#ec6a9c');
+  },
+  vergrootglas(o, r, lijn) {
+    o.vorm(`M${f1(r * 0.3)} ${f1(r * 0.3)} L${f1(r * 0.95)} ${f1(r * 0.95)}`, 'none', '#8a5a2e', lijn * 2.2);
+    rondje(o, -r * 0.15, -r * 0.15, r * 0.65, '#cfeeff', lijn * 1.4);
+    o.g.lastChild.setAttribute('stroke', '#f0b62a');
+    o.g.append(el('circle', { cx: f1(-r * 0.15), cy: f1(-r * 0.15), r: f1(r * 0.78), fill: 'none', stroke: INKT, 'stroke-width': lijn * 0.6 }));
+    glim(o, -r * 0.4, -r * 0.4, r * 0.15);
+  },
+  druppel(o, r, lijn, kl = '#5ec8f0') {
+    o.vorm(`M0 ${f1(-r)} C${f1(r * 0.3)} ${f1(-r * 0.4)} ${f1(r * 0.7)} ${f1(-r * 0.05)} ${f1(r * 0.7)} ${f1(r * 0.35)} A${f1(r * 0.7)} ${f1(r * 0.65)} 0 0 1 ${f1(-r * 0.7)} ${f1(r * 0.35)} C${f1(-r * 0.7)} ${f1(-r * 0.05)} ${f1(-r * 0.3)} ${f1(-r * 0.4)} 0 ${f1(-r)} Z`, kl, INKT, lijn * 0.6);
+    glim(o, -r * 0.25, r * 0.1, r * 0.14);
+  },
+  paraplu(o, r, lijn, kl = '#ec6a9c') {
+    o.streek(`M0 ${f1(-r * 0.2)} V${f1(r * 0.75)} q0 ${f1(r * 0.25)} ${f1(-r * 0.25)} ${f1(r * 0.25)}`, INKT, lijn * 0.8);
+    o.vorm(`M${f1(-r)} 0 Q${f1(-r)} ${f1(-r * 0.95)} 0 ${f1(-r * 0.95)} Q${f1(r)} ${f1(-r * 0.95)} ${f1(r)} 0 Q${f1(r * 0.67)} ${f1(-r * 0.2)} ${f1(r * 0.33)} 0 Q0 ${f1(-r * 0.2)} ${f1(-r * 0.33)} 0 Q${f1(-r * 0.67)} ${f1(-r * 0.2)} ${f1(-r)} 0 Z`, kl, INKT, lijn * 0.7);
+    o.streek(`M0 ${f1(-r * 0.95)} Q${f1(-r * 0.15)} ${f1(-r * 0.5)} 0 ${f1(-r * 0.1)}`, meng(kl, '#ffffff', 0.5), lijn * 0.6, 0.8);
+  },
+  hoed(o, r, lijn) {
+    o.vorm(`M${f1(-r)} ${f1(r * 0.45)} Q0 ${f1(r * 0.15)} ${f1(r)} ${f1(r * 0.45)} Q0 ${f1(r * 0.8)} ${f1(-r)} ${f1(r * 0.45)} Z`, '#4a5578', INKT, lijn * 0.7);
+    o.vorm(`M${f1(-r * 0.6)} ${f1(r * 0.4)} L${f1(-r * 0.5)} ${f1(-r * 0.5)} Q0 ${f1(-r * 0.75)} ${f1(r * 0.5)} ${f1(-r * 0.5)} L${f1(r * 0.6)} ${f1(r * 0.4)} Z`, '#4a5578', INKT, lijn * 0.7);
+    o.vorm(`M${f1(-r * 0.58)} ${f1(r * 0.1)} H${f1(r * 0.58)} V${f1(r * 0.32)} H${f1(-r * 0.58)} Z`, '#ec6a9c', INKT, lijn * 0.4);
+  },
+  moer(o, r, lijn) {
+    let p = '';
+    for (let i = 0; i < 6; i++) { const a = (i * 60 + 30) * Math.PI / 180; p += `${i ? 'L' : 'M'}${f1(Math.cos(a) * r)} ${f1(Math.sin(a) * r)} `; }
+    o.vorm(`${p}Z`, '#c5ccd4', INKT, lijn * 0.6);
+    rondje(o, 0, 0, r * 0.4, '#e8eef5', lijn * 0.5);
+    glim(o, -r * 0.45, -r * 0.45, r * 0.12);
+  },
+  satelliet(o, r, lijn) {
+    for (const x of [-1, 1]) {
+      o.vorm(`M${f1(x * r * 0.38)} ${f1(-r * 0.32)} h${f1(x * r * 0.62)} v${f1(r * 0.64)} h${f1(-x * r * 0.62)} Z`, '#3b82d9', INKT, lijn * 0.6);
+      o.streek(`M${f1(x * r * 0.69)} ${f1(-r * 0.32)} v${f1(r * 0.64)}`, '#9fd8ff', lijn * 0.4);
+    }
+    o.vorm(`M${f1(-r * 0.36)} ${f1(-r * 0.45)} h${f1(r * 0.72)} v${f1(r * 0.9)} h${f1(-r * 0.72)} Z`, '#f0b62a', INKT, lijn * 0.7);
+    o.streek(`M0 ${f1(-r * 0.45)} V${f1(-r * 0.85)}`, INKT, lijn * 0.6);
+    rondje(o, 0, -r * 0.9, r * 0.1, '#e0453a', lijn * 0.4);
+  },
+  planeet(o, r, lijn, kl = '#ff8a12') {
+    o.g.append(el('ellipse', { cx: 0, cy: 0, rx: f1(r * 1.05), ry: f1(r * 0.3), transform: 'rotate(-18)', fill: 'none', stroke: INKT, 'stroke-width': lijn * 1.5 }));
+    rondje(o, 0, 0, r * 0.62, kl, lijn * 0.6);
+    o.g.append(el('path', { d: `M${f1(-r * 1.05)} 0 A${f1(r * 1.05)} ${f1(r * 0.3)} 0 0 0 ${f1(r * 1.05)} 0`, transform: 'rotate(-18)', fill: 'none', stroke: '#ffd14d', 'stroke-width': lijn * 0.8 }));
+    glim(o, -r * 0.25, -r * 0.28, r * 0.13);
+  },
+  raket(o, r, lijn) {
+    for (const x of [-1, 1]) o.vorm(`M${f1(x * r * 0.3)} ${f1(r * 0.2)} l${f1(x * r * 0.35)} ${f1(r * 0.55)} h${f1(-x * r * 0.35)} Z`, '#e0453a', INKT, lijn * 0.6);
+    o.vorm(`M0 ${f1(-r)} C${f1(r * 0.45)} ${f1(-r * 0.6)} ${f1(r * 0.38)} ${f1(r * 0.3)} ${f1(r * 0.3)} ${f1(r * 0.6)} H${f1(-r * 0.3)} C${f1(-r * 0.38)} ${f1(r * 0.3)} ${f1(-r * 0.45)} ${f1(-r * 0.6)} 0 ${f1(-r)} Z`, '#f4f6fa', INKT, lijn * 0.7);
+    rondje(o, 0, -r * 0.25, r * 0.17, '#5ec8f0', lijn * 0.5);
+    o.vorm(`M${f1(-r * 0.18)} ${f1(r * 0.62)} Q0 ${f1(r * 1.15)} ${f1(r * 0.18)} ${f1(r * 0.62)} Z`, '#ffb020', INKT, lijn * 0.4);
+  },
+  gebouw(o, r, lijn, kl = '#6a6fc9') {
+    o.vorm(`M${f1(-r * 0.5)} ${f1(r)} V${f1(-r * 0.8)} H${f1(r * 0.5)} V${f1(r)} Z`, kl, INKT, lijn * 0.6);
+    for (const y of [-0.55, -0.15, 0.25]) for (const x of [-0.22, 0.22]) {
+      o.vlak(`M${f1(x * r - r * 0.1)} ${f1(y * r)} h${f1(r * 0.2)} v${f1(r * 0.22)} h${f1(-r * 0.2)} Z`, (x + y) % 2 ? '#ffd14d' : '#ffe9a0');
+    }
+  },
+  kaartje(o, r, lijn) {
+    o.vorm(`M${f1(-r)} ${f1(-r * 0.5)} H${f1(r)} V${f1(-r * 0.15)} A${f1(r * 0.15)} ${f1(r * 0.15)} 0 0 0 ${f1(r)} ${f1(r * 0.15)} V${f1(r * 0.5)} H${f1(-r)} V${f1(r * 0.15)} A${f1(r * 0.15)} ${f1(r * 0.15)} 0 0 0 ${f1(-r)} ${f1(-r * 0.15)} Z`, '#ffd14d', INKT, lijn * 0.6);
+    o.streek(`M${f1(r * 0.4)} ${f1(-r * 0.4)} V${f1(r * 0.4)}`, INKT, lijn * 0.4, 0.6);
+    o.vorm(sterpad(r * 0.25), '#e0453a', 'none', 0);
+  },
+  klok(o, r, lijn) {
+    rondje(o, 0, 0, r, '#f0b62a', lijn * 0.7);
+    rondje(o, 0, 0, r * 0.78, '#fffaf0', lijn * 0.5);
+    for (let i = 0; i < 12; i += 3) { const a = i * 30 * Math.PI / 180; o.stip(Math.sin(a) * r * 0.62, -Math.cos(a) * r * 0.62, r * 0.07, INKT); }
+    o.streek(`M0 0 V${f1(-r * 0.5)} M0 0 L${f1(r * 0.35)} ${f1(r * 0.12)}`, INKT, lijn * 0.6);
+  },
+  potlood(o, r, lijn) {
+    o.vorm(`M${f1(-r)} ${f1(-r * 0.22)} H${f1(r * 0.55)} L${f1(r)} 0 L${f1(r * 0.55)} ${f1(r * 0.22)} H${f1(-r)} Z`, '#f0b62a', INKT, lijn * 0.6);
+    o.vorm(`M${f1(r * 0.55)} ${f1(-r * 0.22)} L${f1(r)} 0 L${f1(r * 0.55)} ${f1(r * 0.22)} Z`, '#f3d6a0', INKT, lijn * 0.5);
+    o.vlak(`M${f1(r * 0.85)} ${f1(-r * 0.07)} L${f1(r)} 0 L${f1(r * 0.85)} ${f1(r * 0.07)} Z`, INKT);
+    o.vorm(`M${f1(-r)} ${f1(-r * 0.22)} h${f1(-r * 0.25)} v${f1(r * 0.44)} h${f1(r * 0.25)} Z`, '#ec6a9c', INKT, lijn * 0.5);
+  },
+  appel(o, r, lijn) {
+    o.loof(r * 0.05, -r * 0.7, r * 0.6, r * 0.28, -30, '#2fa36b');
+    o.vorm(`M0 ${f1(-r * 0.55)} C${f1(r * 0.5)} ${f1(-r * 0.95)} ${f1(r * 1.05)} ${f1(-r * 0.4)} ${f1(r * 0.85)} ${f1(r * 0.3)} C${f1(r * 0.7)} ${f1(r * 0.95)} ${f1(r * 0.2)} ${f1(r * 1.05)} 0 ${f1(r * 0.85)} C${f1(-r * 0.2)} ${f1(r * 1.05)} ${f1(-r * 0.7)} ${f1(r * 0.95)} ${f1(-r * 0.85)} ${f1(r * 0.3)} C${f1(-r * 1.05)} ${f1(-r * 0.4)} ${f1(-r * 0.5)} ${f1(-r * 0.95)} 0 ${f1(-r * 0.55)} Z`, '#e0453a', INKT, lijn * 0.7);
+    glim(o, -r * 0.4, -r * 0.2, r * 0.15);
+  },
+  pleister(o, r, lijn) {
+    const g = el('g', { transform: 'rotate(-30)' });
+    o.g.append(g);
+    g.append(el('rect', { x: f1(-r), y: f1(-r * 0.32), width: f1(r * 2), height: f1(r * 0.64), rx: f1(r * 0.32), fill: '#f3c08a', stroke: INKT, 'stroke-width': lijn * 0.6 }));
+    g.append(el('rect', { x: f1(-r * 0.35), y: f1(-r * 0.24), width: f1(r * 0.7), height: f1(r * 0.48), rx: f1(r * 0.08), fill: '#fff4de' }));
+    for (const x of [-0.65, 0.65]) g.append(el('circle', { cx: f1(x * r), cy: 0, r: f1(r * 0.05), fill: '#c58a5a' }));
+  },
+  plus(o, r, lijn, kl = '#3b82d9') {
+    const a = r * 0.34;
+    o.vorm(`M${f1(-a)} ${f1(-r)} H${f1(a)} V${f1(-a)} H${f1(r)} V${f1(a)} H${f1(a)} V${f1(r)} H${f1(-a)} V${f1(a)} H${f1(-r)} V${f1(-a)} H${f1(-a)} Z`, kl, INKT, lijn * 0.7);
+    glim(o, -a * 0.4, -r * 0.7, r * 0.1);
+  },
+  briefje(o, r, lijn, kl = '#ffd14d') {
+    o.vorm(`M${f1(-r * 0.8)} ${f1(-r * 0.8)} H${f1(r * 0.8)} V${f1(r * 0.4)} L${f1(r * 0.4)} ${f1(r * 0.8)} H${f1(-r * 0.8)} Z`, kl, INKT, lijn * 0.6);
+    o.vorm(`M${f1(r * 0.8)} ${f1(r * 0.4)} H${f1(r * 0.4)} V${f1(r * 0.8)} Z`, meng(kl, '#000000', 0.15), INKT, lijn * 0.4);
+    for (const y of [-0.4, -0.1, 0.2]) o.streek(`M${f1(-r * 0.5)} ${f1(y * r)} H${f1(r * 0.4)}`, meng(kl, '#000000', 0.4), lijn * 0.4, 0.7);
+  },
+  paperclip(o, r, lijn) {
+    o.streek(`M${f1(r * 0.25)} ${f1(-r * 0.4)} V${f1(r * 0.6)} a${f1(r * 0.25)} ${f1(r * 0.25)} 0 0 1 ${f1(-r * 0.5)} 0 V${f1(-r * 0.7)} a${f1(r * 0.38)} ${f1(r * 0.38)} 0 0 1 ${f1(r * 0.75)} 0 V${f1(r * 0.75)}`, INKT, lijn * 1.4);
+    o.streek(`M${f1(r * 0.25)} ${f1(-r * 0.4)} V${f1(r * 0.6)} a${f1(r * 0.25)} ${f1(r * 0.25)} 0 0 1 ${f1(-r * 0.5)} 0 V${f1(-r * 0.7)} a${f1(r * 0.38)} ${f1(r * 0.38)} 0 0 1 ${f1(r * 0.75)} 0 V${f1(r * 0.75)}`, '#3b82d9', lijn * 0.7);
+  },
+  mok(o, r, lijn) {
+    o.streek(`M${f1(r * 0.55)} ${f1(-r * 0.3)} a${f1(r * 0.32)} ${f1(r * 0.32)} 0 0 1 0 ${f1(r * 0.64)}`, INKT, lijn * 1.6);
+    o.streek(`M${f1(r * 0.55)} ${f1(-r * 0.3)} a${f1(r * 0.32)} ${f1(r * 0.32)} 0 0 1 0 ${f1(r * 0.64)}`, '#ec6a9c', lijn * 0.8);
+    o.vorm(`M${f1(-r * 0.6)} ${f1(-r * 0.55)} H${f1(r * 0.6)} V${f1(r * 0.6)} Q${f1(r * 0.6)} ${f1(r * 0.85)} ${f1(r * 0.35)} ${f1(r * 0.85)} H${f1(-r * 0.35)} Q${f1(-r * 0.6)} ${f1(r * 0.85)} ${f1(-r * 0.6)} ${f1(r * 0.6)} Z`, '#ec6a9c', INKT, lijn * 0.7);
+    o.vorm(hartpad(r * 0.22), '#ffffff', 'none', 0);
+    for (const x of [-0.2, 0.15]) o.streek(`M${f1(x * r)} ${f1(-r * 0.7)} q${f1(r * 0.12)} ${f1(-r * 0.15)} 0 ${f1(-r * 0.3)}`, '#9aa4b0', lijn * 0.5, 0.8);
+  },
+  zwemband(o, r, lijn) {
+    rondje(o, 0, 0, r, '#ffffff', lijn * 0.7);
+    for (let i = 0; i < 4; i++) {
+      const a0 = (i * 90 - 22) * Math.PI / 180;
+      const a1 = (i * 90 + 22) * Math.PI / 180;
+      o.vlak(`M${f1(Math.cos(a0) * r)} ${f1(Math.sin(a0) * r)} A${f1(r)} ${f1(r)} 0 0 1 ${f1(Math.cos(a1) * r)} ${f1(Math.sin(a1) * r)} L${f1(Math.cos(a1) * r * 0.5)} ${f1(Math.sin(a1) * r * 0.5)} A${f1(r * 0.5)} ${f1(r * 0.5)} 0 0 0 ${f1(Math.cos(a0) * r * 0.5)} ${f1(Math.sin(a0) * r * 0.5)} Z`, '#e0453a');
+    }
+    o.g.append(el('circle', { cx: 0, cy: 0, r: f1(r), fill: 'none', stroke: INKT, 'stroke-width': lijn * 0.7 }));
+    rondje(o, 0, 0, r * 0.5, '#5ec8f0', lijn * 0.6);
+  },
+  eendje(o, r, lijn) {
+    o.vorm(`M${f1(-r)} ${f1(r * 0.05)} Q${f1(-r * 0.9)} ${f1(r * 0.85)} 0 ${f1(r * 0.8)} H${f1(r * 0.55)} Q${f1(r * 0.95)} ${f1(r * 0.6)} ${f1(r * 0.75)} ${f1(r * 0.1)} Q${f1(r * 0.2)} ${f1(r * 0.2)} ${f1(-r * 0.2)} ${f1(r * 0.05)} Q${f1(-r * 0.7)} ${f1(-r * 0.15)} ${f1(-r)} ${f1(r * 0.05)} Z`, '#ffd14d', INKT, lijn * 0.7);
+    rondje(o, r * 0.35, -r * 0.35, r * 0.42, '#ffd14d', lijn * 0.7);
+    o.vorm(`M${f1(r * 0.7)} ${f1(-r * 0.4)} q${f1(r * 0.35)} ${f1(-r * 0.05)} ${f1(r * 0.35)} ${f1(r * 0.12)} q${f1(-r * 0.15)} ${f1(r * 0.12)} ${f1(-r * 0.35)} ${f1(r * 0.06)} Z`, '#ff8a12', INKT, lijn * 0.5);
+    o.stip(r * 0.45, -r * 0.45, r * 0.08, INKT);
+  },
+  poot(o, r, lijn, kl = '#8a5a2e') {
+    o.vorm(`M0 ${f1(-r * 0.1)} C${f1(r * 0.6)} ${f1(-r * 0.1)} ${f1(r * 0.65)} ${f1(r * 0.75)} 0 ${f1(r * 0.7)} C${f1(-r * 0.65)} ${f1(r * 0.75)} ${f1(-r * 0.6)} ${f1(-r * 0.1)} 0 ${f1(-r * 0.1)} Z`, kl, INKT, lijn * 0.5);
+    for (const [x, y] of [[-0.6, -0.3], [-0.22, -0.75], [0.22, -0.75], [0.6, -0.3]]) o.g.append(el('ellipse', { cx: f1(x * r), cy: f1(y * r), rx: f1(r * 0.2), ry: f1(r * 0.25), fill: kl, stroke: INKT, 'stroke-width': lijn * 0.5 }));
+  },
+  leeuw(o, r, lijn) {
+    let p = '';
+    for (let i = 0; i < 24; i++) { const a = i * 15 * Math.PI / 180; const rr = i % 2 ? r * 0.82 : r; p += `${i ? 'L' : 'M'}${f1(Math.cos(a) * rr)} ${f1(Math.sin(a) * rr)} `; }
+    o.vorm(`${p}Z`, '#e0702a', INKT, lijn * 0.6);
+    rondje(o, 0, r * 0.05, r * 0.58, '#ffc24a', lijn * 0.6);
+    for (const x of [-0.42, 0.42]) rondje(o, x * r, -r * 0.48, r * 0.16, '#ffc24a', lijn * 0.5);
+    for (const x of [-0.2, 0.2]) o.stip(x * r, -r * 0.05, r * 0.07, INKT);
+    o.vorm(`M${f1(-r * 0.12)} ${f1(r * 0.15)} h${f1(r * 0.24)} l${f1(-r * 0.12)} ${f1(r * 0.12)} Z`, '#8a3a2e', 'none', 0);
+    o.streek(`M${f1(-r * 0.15)} ${f1(r * 0.38)} q${f1(r * 0.15)} ${f1(r * 0.1)} ${f1(r * 0.3)} 0`, INKT, lijn * 0.4);
+  },
+  sleutel(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.2)} ${f1(-r * 0.1)} H${f1(r)} V${f1(r * 0.1)} H${f1(r * 0.85)} V${f1(r * 0.35)} H${f1(r * 0.7)} V${f1(r * 0.1)} H${f1(r * 0.55)} V${f1(r * 0.3)} H${f1(r * 0.4)} V${f1(r * 0.1)} H${f1(-r * 0.2)} Z`, '#f0b62a', INKT, lijn * 0.5);
+    rondje(o, -r * 0.55, 0, r * 0.42, '#f0b62a', lijn * 0.6);
+    rondje(o, -r * 0.55, 0, r * 0.16, '#fff4de', lijn * 0.4);
+  },
+  sleutelgat(o, r, lijn) {
+    o.vorm(`M${f1(-r * 0.75)} ${f1(-r)} H${f1(r * 0.75)} V${f1(r)} H${f1(-r * 0.75)} Z`, '#f0b62a', INKT, lijn * 0.6);
+    o.vlak(`M${f1(-r * 0.15)} ${f1(r * 0.55)} L${f1(-r * 0.08)} ${f1(-r * 0.1)} A${f1(r * 0.25)} ${f1(r * 0.25)} 0 1 1 ${f1(r * 0.08)} ${f1(-r * 0.1)} L${f1(r * 0.15)} ${f1(r * 0.55)} Z`, INKT);
+  },
+  hangslot(o, r, lijn) {
+    o.streek(`M${f1(-r * 0.45)} ${f1(-r * 0.1)} V${f1(-r * 0.45)} a${f1(r * 0.45)} ${f1(r * 0.45)} 0 0 1 ${f1(r * 0.9)} 0 V${f1(-r * 0.1)}`, INKT, lijn * 2);
+    o.streek(`M${f1(-r * 0.45)} ${f1(-r * 0.1)} V${f1(-r * 0.45)} a${f1(r * 0.45)} ${f1(r * 0.45)} 0 0 1 ${f1(r * 0.9)} 0 V${f1(-r * 0.1)}`, '#c5ccd4', lijn * 1.1);
+    o.vorm(`M${f1(-r * 0.75)} ${f1(-r * 0.15)} H${f1(r * 0.75)} V${f1(r)} H${f1(-r * 0.75)} Z`, '#f0b62a', INKT, lijn * 0.7);
+    o.vlak(`M${f1(-r * 0.1)} ${f1(r * 0.7)} L${f1(-r * 0.05)} ${f1(r * 0.35)} A${f1(r * 0.14)} ${f1(r * 0.14)} 0 1 1 ${f1(r * 0.05)} ${f1(r * 0.35)} L${f1(r * 0.1)} ${f1(r * 0.7)} Z`, INKT);
+    glim(o, -r * 0.5, r * 0.05, r * 0.1);
+  },
+  ballon(o, r, lijn, kl = '#e0453a') {
+    o.streek(`M0 ${f1(r * 0.55)} q${f1(r * 0.25)} ${f1(r * 0.25)} 0 ${f1(r * 0.45)}`, INKT, lijn * 0.5);
+    o.g.append(el('ellipse', { cx: 0, cy: f1(-r * 0.15), rx: f1(r * 0.6), ry: f1(r * 0.72), fill: kl, stroke: INKT, 'stroke-width': lijn * 0.7 }));
+    o.vorm(`M${f1(-r * 0.1)} ${f1(r * 0.6)} h${f1(r * 0.2)} l${f1(-r * 0.1)} ${f1(-r * 0.1)} Z`, kl, INKT, lijn * 0.4);
+    glim(o, -r * 0.25, -r * 0.45, r * 0.15);
+  },
+};
+const zo = (naam, kl) => (o, r, lijn) => DINGEN[naam](o, r, lijn, kl);
+
+// Een lijst uit onderdelen: de stroken van buiten naar binnen, een motief
+// dat vanuit het midden naar buiten herhaalt, iets in een medaillon midden
+// op elke kant, en een blok in elke hoek. Het landhuis en kerst zijn met de
+// hand gezet; de rest volgt dit recept, zodat er per wereld alleen nog over
+// kleur en onderwerp te beslissen valt.
+function lijstVan({ kern, blad, stroken, kralen, motief, maat = 0.19, tussen = 0.86, midden, ring, hoek, onder, gloed = '#ffd166' }) {
+  return {
+    lijst: true, dag: true, blad, kern, koel: INKT, warm: '#ffffff', stap: 40, gloed,
+    verf(b) {
+      const { d, L } = b;
+      const lijn = Math.max(1.4, 3 * (d / 100));
+      for (const [a, z, k] of stroken) strook(b, d * a, d * z, k, lijn);
+      const paneel = stroken.reduce((m, st) => (st[1] - st[0] > m[1] - m[0] ? st : m));
+      if (kralen) {
+        const y = d * (stroken[0][1] + stroken[1][1]) / 2;
+        for (let x = d * 0.5; x < L - d * 0.5; x += d * 0.13) {
+          b.g.append(el('circle', { cx: f1(x), cy: f1(y), r: f1(d * 0.032), fill: kralen, stroke: meng(kralen, '#000000', 0.45), 'stroke-width': lijn * 0.4 }));
+        }
+      }
+      onder?.(b, d, L, lijn, paneel);
+      const y = d * (paneel[0] + paneel[1]) / 2;
+      for (let k = 1; L / 2 + k * d * tussen < L - d * 1.15; k++) {
+        const teken = motief[(k - 1) % motief.length];
+        for (const x of [L / 2 - k * d * tussen, L / 2 + k * d * tussen]) teken(b.rechtop(x, y), d * maat, lijn);
+      }
+      const [rb, rk] = ring;
+      b.vorm(`M${f1(L / 2 - d * 0.5)} ${f1(d * 0.5)} a${f1(d * 0.5)} ${f1(d * 0.38)} 0 1 0 ${f1(d)} 0 a${f1(d * 0.5)} ${f1(d * 0.38)} 0 1 0 ${f1(-d)} 0 Z`, rb, INKT, lijn);
+      b.vorm(`M${f1(L / 2 - d * 0.38)} ${f1(d * 0.5)} a${f1(d * 0.38)} ${f1(d * 0.27)} 0 1 0 ${f1(d * 0.76)} 0 a${f1(d * 0.38)} ${f1(d * 0.27)} 0 1 0 ${f1(-d * 0.76)} 0 Z`, rk, INKT, lijn * 0.7);
+      midden(b.rechtop(L / 2, d * 0.5), d * 0.2, lijn);
+      const [hb, hk, hd] = hoek;
+      for (const x0 of [0, L - d]) {
+        b.vorm(`M${f1(x0 + lijn / 2)} ${f1(lijn / 2)} h${f1(d - lijn)} v${f1(d - lijn)} h${f1(lijn - d)} Z`, hb, INKT, lijn);
+        b.vorm(`M${f1(x0 + d * 0.15)} ${f1(d * 0.15)} h${f1(d * 0.7)} v${f1(d * 0.7)} h${f1(-d * 0.7)} Z`, hk, INKT, lijn * 0.7);
+        b.streek(`M${f1(x0 + d * 0.22)} ${f1(d * 0.09)} h${f1(d * 0.56)}`, meng(hb, '#ffffff', 0.5), lijn * 0.8, 0.7);
+        hd(b.rechtop(x0 + d / 2, d / 2), d * 0.24, lijn);
+      }
+    },
+  };
+}
+
+// Golfjes over het paneel: water, of de weg die een slinger maakt.
+const golfjes = (kleur) => (b, d, L, lijn, paneel) => {
+  for (const t of [0.3, 0.7]) {
+    const y = d * (paneel[0] + (paneel[1] - paneel[0]) * t);
+    let p = `M${f1(d)} ${f1(y)}`;
+    for (let x = d; x < L - d; x += d * 0.3) p += ` q${f1(d * 0.075)} ${f1(-d * 0.06)} ${f1(d * 0.15)} 0 t${f1(d * 0.15)} 0`;
+    b.streek(p, kleur, lijn * 0.6, 0.55);
+  }
+};
+// Sterretjes los over het paneel, voor de ruimte en de nacht.
+const sterrenstof = (kleur) => (b, d, L, lijn, paneel) => {
+  for (let i = 0; i < L / (d * 0.18); i++) {
+    b.stip(b.R(L - d, d), d * (paneel[0] + 0.06 + (paneel[1] - paneel[0] - 0.12) * b.R()), d * b.R(0.025, 0.01), kleur, b.R(0.9, 0.4));
+  }
+};
+// Schuine banen over de binnenste strook: zuurstok, waarschuwingstape.
+const banen = (kleur) => (b, d, L, lijn) => {
+  const y0 = d * 0.86 + lijn / 2;
+  const hb = d - lijn / 2 - y0;
+  for (let x = d + hb; x < L - d - hb; x += hb * 2.4) b.vlak(`M${f1(x)} ${f1(y0)} h${f1(hb)} l${f1(-hb)} ${f1(hb)} h${f1(-hb)} Z`, kleur, 0.9);
+};
+// Vlekken over een strook: giraf.
+const vlekken = (kleur) => (b, d, L) => {
+  for (let x = d * 1.1; x < L - d * 1.1; x += d * b.R(0.3, 0.2)) {
+    b.vlak(b.klont(x, d * b.R(0.22, 0.14), d * b.R(0.16, 0.1), d * 0.1, 3), kleur, 0.9);
+  }
+};
+
+const LIJSTEN = {
+  // Het landhuis, 1930: een geschilderde lijst zoals de nieuwe meubels -
+  // blauw gelakt, een gouden kraal, een mintgroen paneel met madeliefjes en
+  // een berken binnenrand. In de hoeken een roze blok met een bloem, midden
+  // op elke kant een gouden medaillon met een hartje. Dezelfde vijf kleuren
+  // als de kasten en de ladekast, zodat lijst en meubels één huis zijn.
+  landhuis: {
+    lijst: true, dag: true, blad: '#fbeed2',
+    kern: '#8ee0c8', koel: '#2b1d2e', warm: '#fff2b8', stap: 40,
+    gloed: '#ffd166',
+    verf(b) {
+      const { d, L } = b;
+      const s = d / 100;
+      const lijn = Math.max(1.4, 3 * s);
+      strook(b, 0, d * 0.3, '#3b82d9', lijn);
+      strook(b, d * 0.3, d * 0.4, '#f0b62a', lijn);
+      strook(b, d * 0.4, d * 0.86, '#4fc4a8', lijn);
+      strook(b, d * 0.86, d, '#e2b878', lijn);
+
+      // Kralen in de gouden strook.
+      for (let x = d * 0.5; x < L - d * 0.5; x += d * 0.13) {
+        b.g.append(el('circle', { cx: x.toFixed(1), cy: (d * 0.35).toFixed(1), r: (d * 0.032).toFixed(1), fill: '#ffe08a', stroke: '#8a5a12', 'stroke-width': lijn * 0.4 }));
+      }
+
+      // Het paneel: madeliefje, ruitje, madeliefje. Vanaf het midden naar
+      // buiten gezet, zodat het medaillon altijd tussen twee bloemen staat
+      // en beide uiteinden gelijk ophouden, hoe lang de kant ook is.
+      const y = d * 0.63;
+      const tussen = d * 0.78;
+      for (let k = 1; L / 2 + k * tussen < L - d * 1.15; k++) {
+        for (const x of [L / 2 - k * tussen, L / 2 + k * tussen]) {
+          if (k % 2) {
+            b.loof(x - d * 0.2, y + d * 0.04, d * 0.17, d * 0.08, 200, '#2f8a5a');
+            b.loof(x + d * 0.2, y + d * 0.04, d * 0.17, d * 0.08, -20, '#2f8a5a');
+            madelief(b, x, y, d * 0.15, k % 4 === 1 ? '#ffffff' : '#ffd6e8', '#f0b62a', lijn);
+          } else {
+            b.vorm(`M${x.toFixed(1)} ${(y - d * 0.09).toFixed(1)} l${(d * 0.07).toFixed(1)} ${(d * 0.09).toFixed(1)} l${(-d * 0.07).toFixed(1)} ${(d * 0.09).toFixed(1)} l${(-d * 0.07).toFixed(1)} ${(-d * 0.09).toFixed(1)} Z`, '#f0b62a', INKT, lijn * 0.6);
+          }
+        }
+      }
+
+      // Het medaillon midden op de kant.
+      b.vorm(`M${(L / 2 - d * 0.5).toFixed(1)} ${(d * 0.5).toFixed(1)} a${(d * 0.5).toFixed(1)} ${(d * 0.36).toFixed(1)} 0 1 0 ${(d * 1).toFixed(1)} 0 a${(d * 0.5).toFixed(1)} ${(d * 0.36).toFixed(1)} 0 1 0 ${(-d).toFixed(1)} 0 Z`, '#f0b62a', INKT, lijn);
+      b.vorm(`M${(L / 2 - d * 0.37).toFixed(1)} ${(d * 0.5).toFixed(1)} a${(d * 0.37).toFixed(1)} ${(d * 0.25).toFixed(1)} 0 1 0 ${(d * 0.74).toFixed(1)} 0 a${(d * 0.37).toFixed(1)} ${(d * 0.25).toFixed(1)} 0 1 0 ${(-d * 0.74).toFixed(1)} 0 Z`, '#3b82d9', INKT, lijn * 0.7);
+      b.streek(`M${(L / 2 - d * 0.3).toFixed(1)} ${(d * 0.36).toFixed(1)} q${(d * 0.3).toFixed(1)} ${(-d * 0.1).toFixed(1)} ${(d * 0.6).toFixed(1)} 0`, '#fff2b8', lijn * 0.9, 0.7);
+      const hart = b.rechtop(L / 2, d * 0.52);
+      hart.vorm(hartpad(d * 0.17), '#ec6a9c', INKT, lijn * 0.7);
+      hart.stip(-d * 0.07, -d * 0.06, d * 0.035, '#ffffff', 0.85);
+
+      // De hoekblokken, aan beide uiteinden: de volgende kant tekent er zijn
+      // eigen blok overheen, zodat zijn stroken het blok niet half bedekken.
+      for (const x0 of [0, L - d]) {
+        b.vorm(`M${(x0 + lijn / 2).toFixed(1)} ${(lijn / 2).toFixed(1)} h${(d - lijn).toFixed(1)} v${(d - lijn).toFixed(1)} h${(lijn - d).toFixed(1)} Z`, '#ec6a9c', INKT, lijn);
+        b.vorm(`M${(x0 + d * 0.16).toFixed(1)} ${(d * 0.16).toFixed(1)} h${(d * 0.68).toFixed(1)} v${(d * 0.68).toFixed(1)} h${(-d * 0.68).toFixed(1)} Z`, '#f0b62a', INKT, lijn * 0.7);
+        b.streek(`M${(x0 + d * 0.22).toFixed(1)} ${(d * 0.1).toFixed(1)} h${(d * 0.56).toFixed(1)}`, '#ffd6e8', lijn * 0.8, 0.8);
+        madelief(b, x0 + d / 2, d / 2, d * 0.25, '#ffffff', '#ec6a9c', lijn);
+      }
+    },
+  },
+
+  // Kerst: een rode lijst met een zuurstokrand naar het bord toe, en
+  // daarover een dennenslinger met ballen en lampjes. Boven ligt sneeuw en
+  // staat de ster, onder liggen de cadeautjes, in de hoeken zit een strik.
+  kerst: {
+    lijst: true, dag: true, blad: '#f2f7fb',
+    kern: '#f6f1e8', koel: '#2b1d2e', warm: '#ffffff', stap: 30,
+    gloed: '#ffd98a',
+    verf(b) {
+      const { d, L, R, K, kant } = b;
+      const s = d / 100;
+      const lijn = Math.max(1.4, 3 * s);
+      const f = (v) => v.toFixed(1);
+      strook(b, 0, d * 0.2, '#e0453a', lijn);
+      strook(b, d * 0.2, d * 0.26, '#f0b62a', lijn);
+      strook(b, d * 0.26, d * 0.84, '#eef6ff', lijn);
+      strook(b, d * 0.84, d, '#e0453a', lijn);
+
+      // De zuurstok: schuine witte banen over de rode binnenrand.
+      const y0 = d * 0.84 + lijn / 2;
+      const y1 = d - lijn / 2;
+      const hb = y1 - y0;
+      for (let x = d + hb; x < L - d - hb; x += hb * 2.4) {
+        b.vlak(`M${f(x)} ${f(y0)} h${f(hb)} l${f(-hb)} ${f(hb)} h${f(-hb)} Z`, '#ffffff', 0.95);
+      }
+
+      // De slinger: een dikke groene streng met een inktrand, en naalden
+      // die er in twee groenen uitsteken.
+      const yg = d * 0.55;
+      const golf = (x) => yg + Math.sin(x / (d * 0.9)) * d * 0.05;
+      let streng = `M${f(d * 0.6)} ${f(golf(d * 0.6))}`;
+      for (let x = d * 0.6; x <= L - d * 0.6; x += d * 0.2) streng += ` L${f(x)} ${f(golf(x))}`;
+      b.streek(streng, INKT, d * 0.34 + lijn * 2);
+      b.streek(streng, '#1f7a4a', d * 0.34);
+      for (let x = d * 0.6; x < L - d * 0.6; x += d * 0.07) {
+        const y = golf(x);
+        const a = R(Math.PI * 2, 0);
+        const lang = d * R(0.2, 0.12);
+        b.streek(`M${f(x)} ${f(y)} l${f(Math.cos(a) * lang)} ${f(Math.sin(a) * lang * 0.8)}`, K(['#2fa35f', '#145a36', '#3fbf6f']), d * 0.035);
+      }
+      b.streek(streng.replace(/L([\d.]+) ([\d.]+)/g, (m, x, y) => `L${x} ${(+y - d * 0.08).toFixed(1)}`).replace(/^M([\d.]+) ([\d.]+)/, (m, x, y) => `M${x} ${(+y - d * 0.08).toFixed(1)}`), '#6fd99a', d * 0.04, 0.5);
+
+      // Lampjes aan een draadje, in bochten over de slinger.
+      const lampen = ['#ff5d5d', '#ffd14d', '#6fe88a', '#6fc3ff', '#ff8ad4'];
+      let draad = '';
+      const boog = d * 1.1;
+      for (let x = d * 0.7; x < L - d * 0.7; x += boog) {
+        const nx = Math.min(L - d * 0.7, x + boog);
+        draad += `${draad ? '' : `M${f(x)} ${f(d * 0.36)}`} Q${f((x + nx) / 2)} ${f(d * 0.74)} ${f(nx)} ${f(d * 0.36)}`;
+      }
+      b.streek(draad, INKT, lijn * 0.5, 0.8);
+      let i = 0;
+      for (let x = d * 0.7 + boog / 4; x < L - d * 0.7; x += boog / 2, i++) {
+        const t = ((x - d * 0.7) % boog) / boog;
+        const y = d * 0.36 + (d * 0.74 - d * 0.36) * 2 * t * (1 - t) * 1.0;
+        const kl = lampen[i % lampen.length];
+        b.gloed(x, y, d * 0.09, kl, 0.7, 0);
+        b.g.append(el('ellipse', { cx: f(x), cy: f(y + d * 0.03), rx: f(d * 0.06), ry: f(d * 0.09), fill: kl, stroke: INKT, 'stroke-width': lijn * 0.5 }));
+        b.stip(x - d * 0.012, y + d * 0.01, d * 0.016, '#ffffff', 0.9);
+      }
+
+      // Ballen op de slinger, rechtop zodat het dopje boven zit.
+      const ballen = ['#e0453a', '#f0b62a', '#3b82d9', '#ec6a9c', '#8b4dff'];
+      let j = 0;
+      for (let x = d * 1.3; x < L - d * 1.1; x += d * 1.15, j++) {
+        if (Math.abs(x - L / 2) < d * 0.6 && (kant === 'boven' || kant === 'onder')) continue;
+        const o = b.rechtop(x, golf(x) + d * 0.06);
+        const r = d * 0.17;
+        o.vorm(`M${f(-r * 0.35)} ${f(-r * 1.25)} h${f(r * 0.7)} v${f(r * 0.4)} h${f(-r * 0.7)} Z`, '#f0b62a', INKT, lijn * 0.6);
+        o.g.append(el('circle', { cx: 0, cy: 0, r: f(r), fill: ballen[j % ballen.length], stroke: INKT, 'stroke-width': lijn * 0.7 }));
+        o.streek(`M${f(-r * 0.9)} ${f(r * 0.1)} q${f(r * 0.9)} ${f(r * 0.45)} ${f(r * 1.8)} 0`, '#ffffff', lijn * 0.6, 0.55);
+        o.stip(-r * 0.38, -r * 0.38, r * 0.22, '#ffffff', 0.85);
+      }
+
+      // Sneeuw op de bovenkant, over de rode buitenrand.
+      if (kant === 'boven') {
+        // Ronde kussens, geen zaagtand: met een spitse boog las het als een
+        // rood-witte kartelrand en niet als sneeuw.
+        let sn = `M0 0`;
+        for (let x = 0; x < L;) {
+          const w = d * R(0.5, 0.32);
+          const h = d * R(0.3, 0.2);
+          const nx = Math.min(L, x + w);
+          sn += ` C${f(x)} ${f(h * 1.3)} ${f(nx)} ${f(h * 1.3)} ${f(nx)} 0`;
+          x = nx;
+        }
+        sn += ' Z';
+        b.vorm(sn, '#ffffff', INKT, lijn * 0.8);
+        b.streek(`M${f(d * 0.3)} ${f(d * 0.06)} H${f(L - d * 0.3)}`, '#cfe6ff', d * 0.04, 0.8);
+      }
+
+      // Midden boven de ster, midden onder twee cadeautjes.
+      if (kant === 'boven') {
+        const o = b.rechtop(L / 2, d * 0.52);
+        o.gloed(0, 0, d * 0.3, '#ffd98a', 0.6, 0);
+        o.vorm(sterpad(d * 0.36), '#f0b62a', INKT, lijn);
+        o.vorm(sterpad(d * 0.18), '#ffe08a', 'none', 0);
+      }
+      if (kant === 'onder') {
+        for (const [dx, br, kl, lint] of [[-0.34, 0.56, '#3b82d9', '#f0b62a'], [0.32, 0.46, '#ec6a9c', '#ffffff']]) {
+          const o = b.rechtop(L / 2 + dx * d, d * 0.24);
+          const w = br * d;
+          o.vorm(`M${f(-w / 2)} ${f(-w * 0.85)} h${f(w)} v${f(w * 0.85)} h${f(-w)} Z`, kl, INKT, lijn * 0.8);
+          o.vlak(`M${f(-w * 0.08)} ${f(-w * 0.85)} h${f(w * 0.16)} v${f(w * 0.85)} h${f(-w * 0.16)} Z`, lint);
+          o.vorm(`M0 ${f(-w * 0.85)} q${f(-w * 0.4)} ${f(-w * 0.35)} ${f(-w * 0.3)} 0 Z M0 ${f(-w * 0.85)} q${f(w * 0.4)} ${f(-w * 0.35)} ${f(w * 0.3)} 0 Z`, lint, INKT, lijn * 0.5);
+        }
+      }
+
+      // De hoeken: rood blok, gouden rand, en een strik.
+      for (const x0 of [0, L - d]) {
+        b.vorm(`M${f(x0 + lijn / 2)} ${f(lijn / 2)} h${f(d - lijn)} v${f(d - lijn)} h${f(lijn - d)} Z`, '#1f7a4a', INKT, lijn);
+        b.vorm(`M${f(x0 + d * 0.14)} ${f(d * 0.14)} h${f(d * 0.72)} v${f(d * 0.72)} h${f(-d * 0.72)} Z`, '#e0453a', INKT, lijn * 0.7);
+        const o = b.rechtop(x0 + d / 2, d / 2);
+        const r = d * 0.2;
+        o.vorm(`M0 0 C${f(-r * 1.6)} ${f(-r * 1.3)} ${f(-r * 1.9)} ${f(r * 0.6)} 0 0 Z`, '#ffffff', INKT, lijn * 0.6);
+        o.vorm(`M0 0 C${f(r * 1.6)} ${f(-r * 1.3)} ${f(r * 1.9)} ${f(r * 0.6)} 0 0 Z`, '#ffffff', INKT, lijn * 0.6);
+        o.vorm(`M0 0 l${f(-r * 0.7)} ${f(r * 1.4)} l${f(r * 0.35)} ${f(-r * 0.1)} Z M0 0 l${f(r * 0.7)} ${f(r * 1.4)} l${f(-r * 0.35)} ${f(-r * 0.1)} Z`, '#ffffff', INKT, lijn * 0.6);
+        o.g.append(el('circle', { cx: 0, cy: 0, r: f(r * 0.32), fill: '#f0b62a', stroke: INKT, 'stroke-width': lijn * 0.6 }));
+      }
+    },
+  },
+
+  // Het Verstilde Woud: schors, mos, en paddenstoelen die je wilt plukken.
+  woud: lijstVan({
+    kern: '#cfeec0', blad: '#f3f8e8',
+    stroken: [[0, 0.28, '#8a5a2e'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#5cbf6a'], [0.86, 1, '#c98a4a']],
+    motief: [DINGEN.paddenstoel, DINGEN.blaadjes, DINGEN.madelief, DINGEN.blaadjes],
+    midden: DINGEN.uil, ring: ['#c98a4a', '#5cbf6a'], hoek: ['#8a5a2e', '#5cbf6a', DINGEN.paddenstoel],
+  }),
+  // De catacomben: steen en kaarslicht, met een schedel die meer lacht dan
+  // eng is. Voor een kind van negen, niet voor een spookhuis.
+  catacomben: lijstVan({
+    kern: '#ded8e8', blad: '#f1eef6',
+    stroken: [[0, 0.28, '#7d7590'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#c9c1d6'], [0.86, 1, '#8b4dff']],
+    motief: [DINGEN.kaars, DINGEN.bot],
+    midden: DINGEN.schedel, ring: ['#f0b62a', '#8b4dff'], hoek: ['#7d7590', '#8b4dff', DINGEN.kaars],
+  }),
+  // De academie: paars, goud en een nachtblauw paneel met sterren en manen.
+  academie: lijstVan({
+    kern: '#e6dcff', blad: '#f4f0fb',
+    stroken: [[0, 0.28, '#6a3fc9'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#2c3e8f'], [0.86, 1, '#f0b62a']],
+    kralen: '#ffe08a',
+    onder: sterrenstof('#ffe9a0'),
+    motief: [DINGEN.ster, DINGEN.maan],
+    midden: DINGEN.tovenaarshoed, ring: ['#f0b62a', '#9fd8ff'], hoek: ['#6a3fc9', '#2c3e8f', DINGEN.kristalbol],
+  }),
+  // Halloween als feest: oranje, paars en slijmgroen, pompoenen en een
+  // spookje dat je wilt aaien.
+  halloween: lijstVan({
+    kern: '#ffd8a8', blad: '#fbf3ea',
+    stroken: [[0, 0.28, '#ff8a12'], [0.28, 0.36, '#2fa36b'], [0.36, 0.86, '#6a3fc9'], [0.86, 1, '#7ed957']],
+    motief: [DINGEN.pompoen, DINGEN.vleermuis],
+    midden: DINGEN.spook, ring: ['#ff8a12', '#3a2a5a'], hoek: ['#2fa36b', '#ff8a12', DINGEN.pompoen],
+  }),
+  // Regenstad: nat blauw, roze neon, paraplu's en een vergrootglas.
+  noir: lijstVan({
+    kern: '#d6e2f2', blad: '#eef2f7',
+    stroken: [[0, 0.28, '#3b4a6b'], [0.28, 0.36, '#ec6a9c'], [0.36, 0.86, '#9fb4d0'], [0.86, 1, '#3b4a6b']],
+    motief: [zo('paraplu', '#ec6a9c'), DINGEN.druppel, zo('paraplu', '#f0b62a'), DINGEN.druppel],
+    midden: DINGEN.vergrootglas, ring: ['#ec6a9c', '#fff4de'], hoek: ['#3b4a6b', '#ec6a9c', DINGEN.hoed],
+  }),
+  // Ruimtestation Meridiaan: wit paneelwerk, mint ledstrip, moeren.
+  station: lijstVan({
+    kern: '#e8eef5', blad: '#f2f6fa',
+    stroken: [[0, 0.28, '#8e98a0'], [0.28, 0.36, '#4fc4a8'], [0.36, 0.86, '#e8eef5'], [0.86, 1, '#4fc4a8']],
+    kralen: '#d4fff0',
+    motief: [DINGEN.moer, zo('ster', '#4fc4a8')],
+    midden: DINGEN.satelliet, ring: ['#4fc4a8', '#1c2a5a'], hoek: ['#8e98a0', '#4fc4a8', DINGEN.moer],
+  }),
+  // School: potloodgeel, een schoolbord met krijtsterren, en een appel.
+  school: lijstVan({
+    kern: '#fff0b0', blad: '#f6f3ea',
+    stroken: [[0, 0.28, '#f0b62a'], [0.28, 0.36, '#ec6a9c'], [0.36, 0.86, '#2f6b4f'], [0.86, 1, '#c98a4a']],
+    motief: [DINGEN.potlood, zo('ster', '#ffffff')],
+    midden: DINGEN.appel, ring: ['#c98a4a', '#2f6b4f'], hoek: ['#3b82d9', '#f0b62a', DINGEN.appel],
+  }),
+  // Het ziekenhuis: mint en wit, pleisters en hartjes. Het plusje is blauw,
+  // niet rood: het rode kruis is een beschermd teken.
+  ziekenhuis: lijstVan({
+    kern: '#d4fff0', blad: '#f2fafa',
+    stroken: [[0, 0.28, '#4fc4a8'], [0.28, 0.36, '#ffffff'], [0.36, 0.86, '#e6f6ff'], [0.86, 1, '#3b82d9']],
+    motief: [DINGEN.pleister, DINGEN.hart],
+    midden: DINGEN.plus, ring: ['#3b82d9', '#ffffff'], hoek: ['#3b82d9', '#4fc4a8', DINGEN.hart],
+  }),
+  // Het kantoor: memobriefjes in vier kleuren, paperclips en een mok.
+  kantoor: lijstVan({
+    kern: '#e8edf3', blad: '#f3f5f8',
+    stroken: [[0, 0.28, '#3b82d9'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#e8edf3'], [0.86, 1, '#8e98a0']],
+    motief: [zo('briefje', '#ffd14d'), DINGEN.paperclip, zo('briefje', '#ff8ad4'), DINGEN.paperclip, zo('briefje', '#7fe0b0'), DINGEN.paperclip],
+    midden: DINGEN.mok, ring: ['#f0b62a', '#ffffff'], hoek: ['#ec6a9c', '#ffd14d', zo('briefje', '#9fd8ff')],
+  }),
+  // Het zwembad: witte tegels, blauw water met golfjes, zwembanden en een
+  // badeend.
+  zwembad: lijstVan({
+    kern: '#e6f7ff', blad: '#eef9ff',
+    stroken: [[0, 0.28, '#ffffff'], [0.28, 0.36, '#3b82d9'], [0.36, 0.86, '#5ec8f0'], [0.86, 1, '#ffffff']],
+    onder: golfjes('#ffffff'),
+    motief: [DINGEN.zwemband, zo('druppel', '#e6f7ff')],
+    midden: DINGEN.eendje, ring: ['#ffd14d', '#5ec8f0'], hoek: ['#3b82d9', '#ffd14d', DINGEN.zwemband],
+  }),
+  // De dierentuin: hout, gras, pootafdrukken, een giraffenrand en een leeuw.
+  dierentuin: lijstVan({
+    kern: '#e6f6c8', blad: '#f6f8ea',
+    stroken: [[0, 0.28, '#f0b62a'], [0.28, 0.36, '#c98a4a'], [0.36, 0.86, '#8fd46a'], [0.86, 1, '#c98a4a']],
+    onder: vlekken('#b8743a'),
+    motief: [DINGEN.poot, DINGEN.blaadjes],
+    midden: DINGEN.leeuw, ring: ['#c98a4a', '#8fd46a'], hoek: ['#c98a4a', '#2fa36b', zo('poot', '#ffd14d')],
+  }),
+  // Sterrenschip Zwaluw: metaal, en door het paneel heen de ruimte zelf.
+  ruimteschip: lijstVan({
+    kern: '#dfe4f0', blad: '#eef1f7',
+    stroken: [[0, 0.28, '#5a6b8c'], [0.28, 0.36, '#b86bff'], [0.36, 0.86, '#1c2a5a'], [0.86, 1, '#8e98a0']],
+    kralen: '#e8eef5',
+    onder: sterrenstof('#ffffff'),
+    motief: [DINGEN.planeet, DINGEN.ster, zo('planeet', '#4fc4a8'), DINGEN.ster], maat: 0.16, tussen: 0.95,
+    midden: DINGEN.raket, ring: ['#b86bff', '#1c2a5a'], hoek: ['#5a6b8c', '#1c2a5a', zo('planeet', '#ec6a9c')],
+  }),
+  // Hoogstad op vrijdagavond: koraal, een avondblauw paneel met gebouwen
+  // waar elk raam brandt, en de maan erboven.
+  stad: lijstVan({
+    kern: '#ffd8c8', blad: '#fbf1ec',
+    stroken: [[0, 0.28, '#ff7a59'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#3b3f7a'], [0.86, 1, '#ff7a59']],
+    onder: sterrenstof('#ffe9a0'),
+    motief: [zo('gebouw', '#6a6fc9'), DINGEN.ster, zo('gebouw', '#c2569a'), DINGEN.ster],
+    midden: DINGEN.maan, ring: ['#f0b62a', '#3b3f7a'], hoek: ['#3b3f7a', '#ff7a59', DINGEN.ster],
+  }),
+  // De escaperoom: sleutels, sleutelgaten en een hangslot in het midden.
+  escaperoom: lijstVan({
+    kern: '#d8f0ec', blad: '#f5f1e8',
+    stroken: [[0, 0.28, '#2f8a8a'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#e9dcc0'], [0.86, 1, '#c98a4a']],
+    kralen: '#ffe08a',
+    motief: [DINGEN.sleutel, zo('ster', '#2f8a8a')],
+    midden: DINGEN.hangslot, ring: ['#2f8a8a', '#fff4de'], hoek: ['#2f8a8a', '#e0453a', DINGEN.sleutelgat],
+  }),
+  // Het pretpark: rood met lampjes, ballonnen, en een zuurstokrand.
+  pretpark: lijstVan({
+    kern: '#ffe0d8', blad: '#fff8ec',
+    stroken: [[0, 0.28, '#e0453a'], [0.28, 0.36, '#f0b62a'], [0.36, 0.86, '#fff4de'], [0.86, 1, '#3b82d9']],
+    kralen: '#fff6c0',
+    onder: banen('#ffffff'),
+    motief: [zo('ballon', '#e0453a'), DINGEN.ster, zo('ballon', '#3b82d9'), DINGEN.ster, zo('ballon', '#2fa36b'), DINGEN.ster],
+    midden: DINGEN.ster, ring: ['#e0453a', '#fff4de'], hoek: ['#3b82d9', '#ffd14d', zo('ballon', '#ec6a9c')],
+  }),
+};
+
+// De nachtranden blijven bewaard: elke wereld zonder geschilderde lijst
+// houdt de zijne, en vergelijk.html kan oud naast nieuw zetten.
+export { NACHTRANDEN };
+export const RANDSTIJLEN = { ...NACHTRANDEN, ...LIJSTEN };
+
+// Geen wereld herkend? Dan het landhuis.
 const STANDAARD = RANDSTIJLEN.landhuis;
+
+// Het blad onder het bord, waar de rij- en kolomletters op staan. Bij de
+// nacht is dat de donkere kleur van de wereld; in een gelakte lijst werd
+// het een bruine sleuf tussen lijst en vloer, met de letters er bruin op
+// bruin in - onleesbaar. Een lijst brengt daarom zijn eigen lichte blad mee.
+export const bladVan = (wereld) => RANDSTIJLEN[wereld]?.blad ?? null;
 
 export const RANDWERELDEN = Object.keys(RANDSTIJLEN);
 
@@ -3301,7 +4020,7 @@ export function tekenBordrand(svg, { wereld, x0 = 0, y0 = 0, breedte, hoogte, di
   };
   const binnenB = breedte - dikte * 2;
   const binnenH = hoogte - dikte * 2;
-  const amp = Math.min(6.5, dikte * 0.11);
+  const amp = s.lijst ? 0 : Math.min(6.5, dikte * 0.11);
   const zijden = [
     golf(binnenB, amp, `${wereld}-n`),
     golf(binnenH, amp, `${wereld}-o`),
@@ -3385,7 +4104,8 @@ export function tekenBordrand(svg, { wereld, x0 = 0, y0 = 0, breedte, hoogte, di
 // woud, de hoed staat boven op de academie, de hand komt uit de catacomben.
 export function tekenBordhangers(svg, { wereld, x0 = 0, y0 = 0, breedte, hoogte, dikte }) {
   const s = RANDSTIJLEN[wereld] ?? STANDAARD;
-  if (!s.gloed) return;
+  // Een geschilderde lijst schijnt niet: hij is daglicht, geen lamp.
+  if (!s.gloed || s.lijst) return;
 
   const schijn = el('g', { class: 'bordschijn', 'pointer-events': 'none' });
   const id = zorgVoorGloed(s.gloed);
