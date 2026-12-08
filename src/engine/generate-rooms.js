@@ -14,6 +14,7 @@
 // letterlijk de vraag.
 
 import {
+  aanBuitenmuur, inGebouwhoek,
   bouwRooster, richIn, tekenPlaatsing, telPlaatsingen, graad, domeinenVan, evalAanwijzing, idx, rijVan, kolVan,
   kamerBuren, naastMeubel, typeOp, typeTelling, naastType, inKamerhoek,
 } from './rooms.js';
@@ -118,12 +119,9 @@ function bouwVijver(rooster, plaats, slachtofferIdx, rng, gewichten, { minVrij =
     }
 
     // Waar stond je ten opzichte van de buitenmuur?
-    const r = rijVan(n, plaats[p]);
     const k = kolVan(n, plaats[p]);
-    const aanRand = r === 0 || k === 0 || r === n - 1 || k === n - 1;
-    const inHoek = (r === 0 || r === n - 1) && (k === 0 || k === n - 1);
-    zet('rand', { p, ja: aanRand });
-    zet('hoek', { p, ja: inHoek });
+    zet('rand', { p, ja: aanBuitenmuur(rooster, plaats[p]) });
+    zet('hoek', { p, ja: inGebouwhoek(rooster, plaats[p]) });
 
     for (let m = 0; m < meubelAantal; m++) {
       let opKolom = false;
@@ -454,6 +452,7 @@ function poging(params, rng, sleutel = 'x') {
     kamers: params.kamers,
     meubelDeel: params.meubelDeel,
     maxMeubels: params.maxMeubels,
+    vormRng: params.vorm ? makeRng(`${sleutel}:vorm`) : null,
   });
   // De inrichting: de inhoud noemt de kamers en zegt wat er in elke kamer
   // kan liggen; richIn zet het neer. Elk met een eigen rng, zodat rooster,
@@ -736,6 +735,7 @@ function pogingPerPersoon(params, rng, sleutelTekst) {
   const rooster = bouwRooster(params.n, rng, {
     kamers: params.kamers, meubelDeel: params.meubelDeel, maxMeubels: params.maxMeubels,
     extraDeel: params.bouw.extraDeel ?? 0,
+    vormRng: params.vorm ? makeRng(`${sleutelTekst}:vorm`) : null,
   });
   if (params.inrichting) {
     const inrichting = params.inrichting(rooster, makeRng(`${sleutelTekst}:kamernamen`));

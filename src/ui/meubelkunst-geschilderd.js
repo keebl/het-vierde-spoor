@@ -18,6 +18,8 @@ import {
   romp, kelk, plaat, poot, bol, ovaal, ring, bak, ton, kruik,
   kussen, staaf, vlam, blad, doek, rol, zuilvorm, kap, hoop,
 } from './vormen.js';
+import { REKWISIETKUNST_1 } from './rekwisietkunst-1.js';
+import { REKWISIETKUNST_2 } from './rekwisietkunst-2.js';
 
 // Drie schrijfwijzen, zodat de lijsten hieronder te lezen blijven als een
 // opsomming van onderdelen en niet als een hoop accolades.
@@ -3298,3 +3300,7 @@ export const GESCHILDERD = {
   ],
 
 };
+
+// De zit-, lig- en staanstukken van specs/believable-rooms.md, in eigen
+// bestanden zodat deze lijst leesbaar blijft.
+Object.assign(GESCHILDERD, REKWISIETKUNST_1, REKWISIETKUNST_2);

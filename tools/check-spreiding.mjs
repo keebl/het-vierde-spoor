@@ -22,6 +22,11 @@
 //      tweede snoeironde met een werkbudget, dus daar is het geen belofte.)
 //      Een review op #15 vond een terugval die een niet-afgeronde poging kon
 //      kiezen; deze regel had dat gevangen.
+//  14. vanaf zeven bij zeven staat geen stuk vaker op het bord dan een echte
+//      kamer het zou hebben (specs/believable-rooms.md): een stuk om op te
+//      zitten, liggen of staan hooguit MAX_OP_BORD keer (anders één keer),
+//      elk kleed hooguit één keer (elke maat is een dessin), en een blok
+//      hooguit drie keer. Er stonden twintig krukjes op een bord.
 //  13. vanaf niveau drie raken genoeg verdachten in het spoor van de
 //      menselijke solver iets kwijt door een aanwijzing over twee mensen
 //      (koppel.min in BOUW; specs/engine-extension.md, criterium C-a).
@@ -42,6 +47,28 @@ import { telPlaatsingen, graad, personenIn } from '../src/engine/rooms.js';
 import { kamerParams } from '../src/engine/difficulty.js';
 import { makeRng } from '../src/engine/rng.js';
 import { zinVoor } from '../src/content/rooms-text.js';
+import { MAX_OP_BORD, TYPE_VAN_TEKENING, REKWISIETTYPEN } from '../src/content/kamersoorten.js';
+import { RIJK_VANAF } from '../src/puzzle.js';
+
+// Regel 14: hoe vaak elke tekening op dit bord staat, tegen zijn plafond.
+export function teVaak(p) {
+  if (p.n < RIJK_VANAF) return [];
+  const tel = new Map();
+  const gezien = new Set();
+  for (let c = 0; c < p.n * p.n; c++) {
+    const m = p.meubelOp[c];
+    if (m == null || gezien.has(m)) continue;
+    gezien.add(m);
+    tel.set(p.meubelIconen[m], (tel.get(p.meubelIconen[m]) ?? 0) + 1);
+  }
+  const uit = [];
+  for (const [ic, aantal] of tel) {
+    const type = REKWISIETTYPEN[TYPE_VAN_TEKENING[ic]];
+    const max = !type ? 3 : type.kleed ? 1 : MAX_OP_BORD[ic] ?? 1;
+    if (aantal > max) uit.push(`regel 14: ${ic} staat ${aantal} keer op het bord (max ${max})`);
+  }
+  return uit;
+}
 
 const VERBODEN = new Set(['opRij', 'opKolom']);
 const VERBODEN_HINT = new Set(['opRij', 'opKolom', 'kamer']);
@@ -129,6 +156,7 @@ export function keur(p, { hint = null, uniek = true } = {}) {
     const uit = telPlaatsingen(p._rooster, ruw, 2, 30000 * p._rooster.n);
     if (uit.opgegeven || uit.count !== 1) fouten.push(`regel 6: ${uit.opgegeven ? 'niet uit te rekenen' : `${uit.count} oplossingen`}`);
   }
+  fouten.push(...teVaak(p));
   if (params.style === 'shallow') {
     ruw.forEach((c, i) => {
       // Een eigen aanwijzing hoort er ook als hij niets toevoegt: iedereen
@@ -241,6 +269,13 @@ function tweeVakjes() {
     if (!uit.some((f) => f.startsWith('regel 13'))) fout('weigerkant', `een bord zonder koppelingen viel niet om op regel 13 (${uit.join('; ') || 'geen fout'})`);
     const uit9 = keur(metAanwijzingen(p3, zonder), { uniek: false });
     if (!uit9.some((f) => f.startsWith('regel 9'))) fout('weigerkant', `een verdachte zonder aanwijzing viel niet om op regel 9 (${uit9.join('; ') || 'geen fout'})`);
+  }
+
+  // Regel 14: een bord vol krukjes, zoals het er voor believable-rooms uitzag.
+  {
+    const p4 = bouw(4, 'weiger-0');
+    const krukjes = p4.meubelIconen.map((ic) => (TYPE_VAN_TEKENING[ic] && !REKWISIETTYPEN[TYPE_VAN_TEKENING[ic]].kleed ? 'kruk' : ic));
+    if (!teVaak({ ...p4, meubelIconen: krukjes }).length) fout('weigerkant', 'een bord vol krukjes viel niet om op regel 14');
   }
 
   // Regel 2: een hint over een kamer moet omvallen.
