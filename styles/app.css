@@ -1857,10 +1857,15 @@ table.latin td.cell { width: 78px; height: 46px; }
     background: var(--bg);
     border-bottom: 1px solid var(--line-soft);
   }
-  /* Altijd even hoog, ook bij een naam met één zin. Groeide het kastje mee,
-     dan schoof het bord eronder bij elke andere naam een paar regels op, en
-     tikte je naast het vakje dat je bedoelde. */
-  .palet-kastje { height: calc(4 * 1.4 * var(--t-sm) + 2 * var(--s1)); }
+  /* Zo hoog als wat er over de gekozen naam gezegd wordt (Guus,
+     2026-12-08: bij vier vaste regels viel de onderste zin eraf). Het bord
+     eronder schuift daardoor op als je een andere naam kiest; dat gebeurt
+     voordat je op het bord tikt, niet ertijdens. Eerder stond het vak vast
+     op vier regels, omdat een tester naast een vakje tikte. */
+  .palet-kastje { height: auto; max-height: none; }
+  /* Behalve onder Iedereen: die lijst kan langer zijn dan het bord, en
+     scrolt daarom in zichzelf. */
+  .palet-kastje[data-van="iedereen"] { max-height: calc(6 * 1.4 * var(--t-sm) + 2 * var(--s1)); }
   /* De zwevende knop met het blad is niet meer nodig: wat over de gekozen
      naam gezegd wordt staat al in het kastje. Verborgen, niet weg (zie
      aanwijzingenKnop). */
