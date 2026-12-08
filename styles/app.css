@@ -1156,6 +1156,10 @@ body[data-thema="donker"] .sc-tint { opacity: 0.3; }
   border-bottom: 1px solid var(--line-soft);
   background: transparent;
   cursor: pointer;
+  /* De aanwijzingen in dezelfde boekletter als het verhaal (Guus,
+     2026-12-08): het zijn zinnen uit het verhaal, geen knoppen. Ook in
+     het kastje onder de namen, dat dezelfde .clue gebruikt. */
+  font-family: var(--serif);
   font-size: var(--t-sm);
   line-height: 1.55;
   text-align: left;
@@ -2504,6 +2508,7 @@ body[data-wereld="pretpark"] .gloedrand { stop-color: #2a2010; }
    zichtbaar anders: gedempt en schuin, zodat je ziet dat hier geen
    aanwijzing staat maar een mededeling. */
 .clue-leeg {
+  font-family: var(--serif);
   margin: var(--s1) 0 0;
   font-size: var(--t-sm);
   font-style: italic;
