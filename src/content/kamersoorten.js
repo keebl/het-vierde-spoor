@@ -1886,6 +1886,10 @@ export const ARCHITECTUUR_VAN = {
   kelder: [['de pilaar', 'pilaar', 2]],
   gang: [['het trapgat', 'trapgat', 1]],
   werkplaats: [['de pilaar', 'pilaar', 2]],
+  // Buiten zijn de vaste obstakels een boom, een struik en een rotsblok. In
+  // het woud kwamen anders de namen op: negentien namen voor veertig blokken
+  // gaven vier kruiwagens op één open plek.
+  buiten: [['de boom', 'boom', 4], ['de struik', 'struik', 4], ['het rotsblok', 'rotsblok', 3]],
 };
 
 // Niet in een grafkelder: daar staat de zuil al als meubelstuk, en een
@@ -1894,10 +1898,12 @@ export const ARCHITECTUUR_VAN = {
 // pilaar over op een bord waar een zuil staat.
 //
 // Met de tekening van deze wereld: in een wereld van nu een betonnen
-// pilaar, geen Griekse zuil. Buiten en in het water staat geen pilaar.
+// pilaar, geen Griekse zuil. In het water staat niets.
 export function architectuurVoor(soort, wereld) {
-  if (WERELDREKWISIETSOORT[wereld] === 'buiten') return [];
+  // Een wereld waar alles buiten is (het woud): daar staat nergens een
+  // pilaar, ook niet in een holle eik die voor zijn meubels een kelder heet.
+  const eigen = WERELDREKWISIETSOORT[wereld] ?? soort;
   const modern = MODERNE_WERELDEN.includes(wereld);
-  return (ARCHITECTUUR_VAN[soort] ?? []).map(([naam, ic, max]) => (
+  return (ARCHITECTUUR_VAN[eigen] ?? []).map(([naam, ic, max]) => (
     modern && ic === 'pilaar' ? ['de betonpilaar', 'betonpilaar', max] : [naam, ic, max]));
 }
