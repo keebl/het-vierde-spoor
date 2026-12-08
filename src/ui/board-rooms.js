@@ -320,6 +320,9 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
   // ligt. Leeg papier las als een gat in het bord, niet als een hoek die het
   // huis niet heeft (specs/believable-rooms.md, deel C). Met de schaduw van
   // de buitenmuur erop, zodat het huis erboven uitsteekt.
+  // De bomen en struiken in de tuin komen pas bij de meubels: anders vallen
+  // ze onder de muurschaduw.
+  const tuinGroen = [];
   if (puzzle.leeg) {
     const grond = BUITENGROND[puzzle.world?.id] ?? BUITENGROND.standaard;
     for (let i = 0; i < n * n; i++) {
@@ -337,6 +340,23 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
       if (binnen(r, c - 1)) vloer.append(el('rect', { x: x(c), y: y(r), width: SCH, height: CEL, fill: 'url(#wandrand-w)' }));
       if (binnen(r + 1, c)) vloer.append(el('rect', { x: x(c), y: y(r + 1) - SCH, width: CEL, height: SCH, fill: 'url(#wandrand-z)' }));
       if (binnen(r, c + 1)) vloer.append(el('rect', { x: x(c + 1) - SCH, y: y(r), width: SCH, height: CEL, fill: 'url(#wandrand-o)' }));
+      // Een kale grasvlakte van dertig vakjes is geen tuin. Op ongeveer de
+      // helft van de vakjes wat er buiten ligt: bloemen, steentjes, blad.
+      // Klein en uit het midden, zoals de aankleding binnen.
+      // Hier en daar een boom of een struik (een op de vijf vakjes, niet
+      // tegen de muur), de rest bloemen en steentjes.
+      if (grond.dessin !== 'gras') continue;
+      const lot = Math.abs(beving(i * 5, 7));
+      const tegenMuur = binnen(r - 1, c) || binnen(r + 1, c) || binnen(r, c - 1) || binnen(r, c + 1);
+      if (lot > 0.4 && !tegenMuur) {
+        tuinGroen.push([i, lot > 0.46 ? 'boom' : 'struik']);
+      } else if (lot > 0.15) {
+        const mx = x(c) + CEL / 2 + beving(i, 3) * CEL * 0.4;
+        const my = y(r) + CEL / 2 + beving(3, i) * CEL * 0.4;
+        const g = el('g', { transform: `translate(${mx.toFixed(1)} ${my.toFixed(1)}) scale(0.85) translate(${(-mx).toFixed(1)} ${(-my).toFixed(1)})` });
+        tekenAankleding(g, 'buiten', mx, my, CEL, i);
+        vloer.append(g);
+      }
     }
   }
 
@@ -752,6 +772,9 @@ export function renderKamerbord(puzzle, state, acties, opties = {}) {
       continue;
     }
     tekenKleed(spullen, KLEEDDESSIN[puzzle.meubelIconen[m]], x(k0) + KLEEDMARGE, y(r0) + KLEEDMARGE, b * CEL - 2 * KLEEDMARGE, h * CEL - 2 * KLEEDMARGE);
+  }
+  for (const [i, wat] of tuinGroen) {
+    tekenMeubel(spullen, wat, { x: x(kol(i)) + 4, y: y(rij(i)) + 2, grootte: CEL - 8 });
   }
   for (let i = 0; i < n * n; i++) {
     const m = puzzle.meubelOp[i];

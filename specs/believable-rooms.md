@@ -1,6 +1,6 @@
 # Spec: believable rooms
 
-Status: draft
+Status: built (draft PR; Guus's approval of the spec is pending on the decision card)
 Date: 2026-12-08 (Guus: "een kamer met 20 krukjes is een beetje ongeloofwaardig … zorg dat de
 kamers geloofwaardiger worden", and "ik wil ook kamers met andere vormen dan alleen vierkante")
 
