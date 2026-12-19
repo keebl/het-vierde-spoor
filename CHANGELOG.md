@@ -10,6 +10,8 @@ day the changelog was introduced; everything before that is in git history only.
 ## [Unreleased]
 
 ### Added
+- Visits are counted with GoatCounter, without cookies and without storing IP addresses;
+  the privacy text says so.
 - The level path ("Het pad", in the menu and on the front page): a hundred fixed steps from
   5×5 to 16×16, each a little harder than the one before, with three stars per step for
   solving without Hint or Controleer. A step opens when you solve the one before it

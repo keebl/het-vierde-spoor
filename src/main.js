@@ -24,6 +24,8 @@ import { renderAccount, hangAccountknopOp } from './ui/account.js';
 import { magOpenen, magPadStap } from './betaalmuur/toegang.js';
 import { renderBetaalmuur } from './ui/betaalmuur.js';
 import { loadProgress } from './ui/state.js';
+// Bezoeken tellen (GoatCounter, zonder cookies); alleen op reconstructie.app.
+import { telBezoek } from './teller.js';
 
 const app = document.getElementById('app');
 
@@ -194,6 +196,7 @@ function route() {
   opMuur = false;
   const hash = location.hash || '#/';
   const path = hash.slice(2);
+  telBezoek(path);
   window.scrollTo(0, 0);
   zetWereldThema(null);
 
