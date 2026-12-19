@@ -12,7 +12,8 @@ export const CONTACT = 'privacy@reconstructie.app';
 export const PRIVACY = [
   ['Zonder account:', 'niets. Je voortgang staat alleen in deze browser.'],
   ['Met een account:', 'je e-mailadres van Google en welke puzzels je hebt opgelost of bekeken, je sterren, je niveau en twee instellingen. Alleen om dat op al je apparaten te laten zien. Een half bord (je kruisjes, figuren en schetsletters) blijft op het apparaat waar je speelt.'],
-  ['Niet:', 'geen reclame, geen mails, geen bijhouden wat je doet, en we delen niets met anderen.'],
+  ['Tellen:', 'hoe vaak de site bezocht wordt, met GoatCounter. Zonder cookies en zonder te weten wie je bent; je IP-adres wordt niet bewaard.'],
+  ['Niet:', 'geen reclame, geen mails, we volgen jou niet, en we delen niets met anderen.'],
   ['Waar:', 'bij Supabase, in Parijs. Google regelt het inloggen.'],
   ['Hoe lang:', 'tot je je account verwijdert. Dat kan zelf, op de accountpagina. Dan wordt alles gewist; wat er op je eigen apparaat staat, blijft daar.'],
   ['Kinderen met Family Link:', 'een ouder geeft de eerste keer toestemming, en kan die later weer intrekken in de Family Link-app.'],
